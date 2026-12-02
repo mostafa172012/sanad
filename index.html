@@ -164,6 +164,7 @@ td.chq{min-width:150px}td.chq input{display:block;width:100%;min-width:130px;pad
 .lf-sec{border:1px solid var(--line);border-radius:12px;padding:12px 14px 6px;margin-bottom:12px;background:var(--surface)}
 .lf-sec h3{margin:0 0 10px;font-size:.98em;color:var(--acc)}
 .lf-calc{margin:4px 0 10px}.lf-calc table{width:100%;max-width:620px}
+tr.maint-row td{border-top:0;background:color-mix(in srgb,var(--surface2) 70%,transparent)}
 tr.warn-row td{background:color-mix(in srgb,#f59e0b 9%,transparent)}
 select.st-ok{border-color:#167a5a;color:#167a5a;font-weight:600}select.st-bad{border-color:var(--bad);color:var(--bad)}
 tr.dep-row td{background:color-mix(in srgb,var(--acc-soft) 45%,transparent)}
@@ -3080,9 +3081,18 @@ function leaseSchedule(L) {
   const out = []; if (!L.firstDue || !L.end) return out; const m = leaseM(L);
   for (let k = 0; k < 600; k++) { const due = addMonths(L.firstDue, k * m.f); if (due > L.end) break; const p = (L.payments || {})[due];
     const amt = r2(m.rentM * m.f), maint = r2(m.maintM * m.f), rentT = r2(m.rentT * m.f), maintT = r2(m.maintT * m.f);
-    out.push({ L, k: k + 1, key: due, kind: "inst", due, amt, maint, rentT, maintT, add: r2(rentT + maintT), ded: 0, net: r2(amt + rentT), pay: r2(amt + rentT + maint + maintT), paid: p || null }); }
+    out.push({ L, k: k + 1, key: due, kind: "inst", due, amt, maint, rentT, maintT, add: r2(rentT + maintT), ded: 0, net: r2(amt + rentT), pay: r2(amt + rentT + maint + maintT), paid: p || null, mPaid: (L.payments || {})["m:" + due] || null }); }
   return out;
 }
+/* each installment is paid as two separate payments (rent cheque and maintenance cheque), each with its own status */
+function leaseParts(L) {
+  return leaseSchedule(L).flatMap(r => {
+    const rent = { ...r, part: "rent", maint: 0, maintT: 0, add: r.rentT, pay: r2(r.amt + r.rentT) };
+    if (!r.maint) return [rent];
+    return [rent, { ...r, part: "maint", key: "m:" + r.due, kind: "maint", amt: 0, rentT: 0, add: r.maintT, net: 0, pay: r2(r.maint + r.maintT), paid: r.mPaid }];
+  });
+}
+const partLbl = r => (r.kind === "maint" ? "صيانة" : r.kind === "inst" ? "إيجار" : r.k);
 /* security deposit: a number of months' rent (before tax) or another amount; paid at the start, refunded at the end */
 const leaseMonthly = L => leaseM(L).rentM;
 const leaseDep = L => (L.depMode === "x" ? num(L.depAmt) : r2((+L.depMode || 0) * leaseMonthly(L)));
@@ -3158,20 +3168,20 @@ function leaseCards() {
   const cards = [];
   if (can("leases") || can("vouchers") || can("reports")) {
     const win = num(settings().leaseAlertDays) || 30; const act = S.col.leases.filter(L => L.status !== "ended");
-    const all = act.flatMap(L => leaseSchedule(L)); const unpaid = all.filter(r => !r.paid);
+    const all = act.flatMap(L => leaseParts(L)); const unpaid = all.filter(r => !r.paid);
     const due = unpaid.filter(r => daysTo(r.due) <= 0), notDue = unpaid.filter(r => daysTo(r.due) > 0), soon = notDue.filter(r => daysTo(r.due) <= win);
     const sum = a => r2(a.reduce((x, r) => x + r.pay, 0)); const next = notDue.slice().sort((a, b) => a.due.localeCompare(b.due))[0];
     const pendAcc = act.reduce((x, L) => x + accrPending(L).length, 0);
     if (!act.length) cards.push(`<div class="card hc"><div class="lc-head"><div class="lc-ic">${ico("lease")}</div><div><h2>العقود الإيجارية</h2><div class="muted">لا توجد عقود سارية</div></div></div><div class="empty" style="padding:22px">${can("leases") ? `<button class="btn pri" data-act="go" data-v="leases">+ إضافة عقد إيجار</button>` : "—"}</div></div>`);
     else {
-      cards.push(`<div class="card hc"><div class="lc-head"><div class="lc-ic">${ico("lease")}</div><div><h2>العقود الإيجارية</h2><div class="muted">${act.length} عقد سارٍ · ${all.length - unpaid.length} من ${all.length} قسط مسدد</div></div><div class="sp"></div><button class="btn sm ghost" data-act="go" data-v="leases">كل العقود ←</button></div>
+      cards.push(`<div class="card hc"><div class="lc-head"><div class="lc-ic">${ico("lease")}</div><div><h2>العقود الإيجارية</h2><div class="muted">${act.length} عقد سارٍ · ${all.length - unpaid.length} من ${all.length} دفعة مسددة</div></div><div class="sp"></div><button class="btn sm ghost" data-act="go" data-v="leases">كل العقود ←</button></div>
         <div class="mini-stats"><div class="bad"><span>المستحق (${due.length})</span><b>${fmt(sum(due))}</b></div><div><span>غير المستحق (${notDue.length})</span><b>${fmt(sum(notDue))}</b></div><div class="${pendAcc ? "warn" : ""}"><span>قيود استحقاق لم تُعمل</span><b>${pendAcc} شهر</b></div></div>
-        <div class="lc-list">${act.slice(0, 5).map(L => { const sc = leaseSchedule(L); const nx = sc.find(r => !r.paid); const pct = sc.length ? Math.round(sc.filter(r => r.paid).length / sc.length * 100) : 0; const dd = nx ? daysTo(nx.due) : 0; const pa = accrPending(L).length;
+        <div class="lc-list">${act.slice(0, 5).map(L => { const sc = leaseParts(L); const nx = sc.find(r => !r.paid); const pct = sc.length ? Math.round(sc.filter(r => r.paid).length / sc.length * 100) : 0; const dd = nx ? daysTo(nx.due) : 0; const pa = accrPending(L).length;
           return `<div class="lc-item"><div class="grow"><b>${esc(L.name)}</b><small>${esc(L.landlord)} · ${FREQ[L.freq] || ""} · القسط ${fmt(nx ? nx.pay : leaseM(L).totM * leaseM(L).f)}${pa ? ` · <span style="color:var(--warn)">${pa} شهر بدون قيد استحقاق</span>` : ""}</small><div class="prog"><i style="width:${pct}%"></i></div></div><div class="lc-side">${nx ? `<small>تاريخ الاستحقاق</small><span class="n">${esc(nx.due)}</span>${dd <= 0 ? `<span class="pill bad">${dd < 0 ? "مستحق منذ " + -dd + " يوم" : "مستحق اليوم"}</span>` : `<span class="pill">بعد ${dd} يوم</span>`}` : '<span class="pill ok">مسدد بالكامل</span>'}</div></div>`; }).join("")}</div></div>`);
       const up = [...due, ...soon].sort((a, b) => a.due.localeCompare(b.due)).slice(0, 6);
       cards.push(`<div class="card hc ${due.length ? "is-bad" : soon.length ? "is-warn" : "is-ok"}"><div class="lc-head"><div class="lc-ic">${ico(due.length ? "alert" : "clock")}</div><div><h2>الإيجارات المستحقة</h2><div class="muted">المستحق والقادم خلال ${win} يوماً</div></div><div class="sp"></div><button class="btn sm ghost" data-act="go" data-v="leaseDue">التفاصيل ←</button></div>
         <div class="mini-stats"><div class="bad"><span>مستحق (${due.length})</span><b>${fmt(sum(due))}</b></div><div class="warn"><span>خلال ${win} يوماً (${soon.length})</span><b>${fmt(sum(soon))}</b></div><div><span>أقرب استحقاق</span><b class="ltr">${esc(next?.due || "—")}</b></div></div>
-        <div class="lc-list">${up.length ? up.map(r => { const dd = daysTo(r.due); const c = chqOf(r); return `<div class="lc-item"><div class="lc-date ${dd < 0 ? "bad" : dd <= 7 ? "warn" : ""}"><b>${r.due.slice(8, 10)}</b><small>${r.due.slice(0, 7)}</small></div><div class="grow"><b>${esc(r.L.name)}</b><small>${esc(r.L.landlord)} · القسط ${r.k}${c.no ? " · شيك " + esc(c.no) : ""}</small></div><div class="lc-side"><span class="n"><b>${fmt(r.pay)}</b></span>${dd < 0 ? `<span class="pill bad">متأخر ${-dd} يوم</span>` : dd === 0 ? '<span class="pill warn">اليوم</span>' : `<span class="pill ${dd <= 7 ? "warn" : ""}">بعد ${dd} يوم</span>`}</div>${can("leases") ? `<button class="btn sm" data-act="leaseSched" data-id="${r.L.id}">تحديث</button>` : ""}</div>`; }).join("") : `<div class="empty" style="padding:18px"><span class="pill ok">لا توجد إيجارات مستحقة أو قريبة الاستحقاق</span></div>`}</div></div>`);
+        <div class="lc-list">${up.length ? up.map(r => { const dd = daysTo(r.due); const c = chqOf(r); return `<div class="lc-item"><div class="lc-date ${dd < 0 ? "bad" : dd <= 7 ? "warn" : ""}"><b>${r.due.slice(8, 10)}</b><small>${r.due.slice(0, 7)}</small></div><div class="grow"><b>${esc(r.L.name)}</b><small>${esc(r.L.landlord)} · القسط ${r.k} – ${partLbl(r)}${c.no ? " · شيك " + esc(c.no) : ""}</small></div><div class="lc-side"><span class="n"><b>${fmt(r.pay)}</b></span>${dd < 0 ? `<span class="pill bad">متأخر ${-dd} يوم</span>` : dd === 0 ? '<span class="pill warn">اليوم</span>' : `<span class="pill ${dd <= 7 ? "warn" : ""}">بعد ${dd} يوم</span>`}</div>${can("leases") ? `<button class="btn sm" data-act="leaseSched" data-id="${r.L.id}">تحديث</button>` : ""}</div>`; }).join("") : `<div class="empty" style="padding:18px"><span class="pill ok">لا توجد إيجارات مستحقة أو قريبة الاستحقاق</span></div>`}</div></div>`);
     }
   }
   if (can("reports") && S.col.taxCodes.length) cards.push(taxCard());
@@ -3188,10 +3198,10 @@ V.leases = {
       <label class="fld" style="min-width:240px"><span>بحث (رقم العقد، الاسم، المؤجر، العقار)</span><input data-scope="f" data-bind="q" data-re value="${esc(f.q)}"></label>
       <label class="fld"><span>الحالة</span><select data-scope="f" data-bind="st" data-re>${opt([["active", "سارٍ"], ["ended", "منتهٍ"]], f.st, "الكل")}</select></label>
       <div class="sp"></div>${can("leases") ? `<button class="btn pri" data-act="leaseNew">+ عقد إيجار</button>` : ""}</div>
-      ${list.length ? `<div class="lease-cards">${list.map(L => { const m = leaseM(L); const sc = leaseSchedule(L); const nx = sc.find(r => !r.paid); const paid = sc.filter(r => r.paid).length; const over = sc.filter(r => leaseRowSt(r) === "over").length; const ms = leaseMonths(L); const pa = accrPending(L).length; const dep = leaseDep(L);
+      ${list.length ? `<div class="lease-cards">${list.map(L => { const m = leaseM(L); const sc = leaseSchedule(L); const pt = leaseParts(L); const nx = pt.find(r => !r.paid); const paid = sc.filter(r => r.paid && (!r.maint || r.mPaid)).length; const over = pt.filter(r => leaseRowSt(r) === "over").length; const ms = leaseMonths(L); const pa = accrPending(L).length; const dep = leaseDep(L);
         return `<div class="lease-card"><div class="lk-h"><div><span class="code">${esc(L.no)}</span> ${L.status === "ended" ? '<span class="pill">منتهٍ</span>' : '<span class="pill ok">سارٍ</span>'}<h3>${esc(L.name)}</h3><small>${esc(L.landlord || "")}${L.property ? " · " + esc(L.property) : ""}</small></div><div class="lk-per"><span>مدة العقد</span><b class="ltr">${esc(L.start)} → ${esc(L.end)}</b></div></div>
           <div class="lk-grid"><div><span>الإيجار الشهري</span><b>${fmt(m.rentM)}</b><small>ضريبة ${m.rt}% = ${fmt(m.rentT)}</small></div><div><span>الصيانة الشهرية</span><b>${fmt(m.maintM)}</b><small>ضريبة ${m.mt}% = ${fmt(m.maintT)}</small></div><div><span>الإجمالي الشهري شامل الضريبة</span><b>${fmt(m.totM)}</b></div><div class="hl"><span>القسط ${FREQ[m.f] || ""} (${m.f} ${m.f === 1 ? "شهر" : "أشهر"})</span><b>${fmt(r2(m.totM * m.f))}</b></div><div><span>التأمين</span><b>${dep ? fmt(dep) : "—"}</b><small>${dep ? (L.payments?.depR ? "مسترد" : L.payments?.dep ? "مدفوع" : "غير مدفوع") : ""}</small></div><div><span>قيمة العقد شاملة الضريبة</span><b>${fmt(sumBy(sc, r => r.pay))}</b></div></div>
-          <div class="lk-st"><div><span>الأقساط</span><b>${paid} / ${sc.length} مسدد</b>${over ? ` <span class="pill bad">${over} متأخر</span>` : ""}</div><div><span>القسط التالي</span>${nx ? `<b class="ltr">${esc(nx.due)}</b> ${daysTo(nx.due) < 0 ? `<span class="pill bad">متأخر ${-daysTo(nx.due)} يوم</span>` : `<span class="pill ${daysTo(nx.due) <= 30 ? "warn" : ""}">بعد ${daysTo(nx.due)} يوم</span>`}` : '<span class="pill ok">مسدد بالكامل</span>'}</div><div><span>قيود الاستحقاق</span><b>${ms.filter(x => x.e).length} / ${ms.length}</b>${pa ? ` <span class="pill warn">${pa} شهر بدون قيد</span>` : ""}</div></div>
+          <div class="lk-st"><div><span>الأقساط</span><b>${paid} / ${sc.length} مسدد</b>${over ? ` <span class="pill bad">${over} دفعة متأخرة</span>` : ""}</div><div><span>الدفعة التالية</span>${nx ? `<b class="ltr">${esc(nx.due)}</b> <small>${partLbl(nx)}</small> ${daysTo(nx.due) < 0 ? `<span class="pill bad">متأخر ${-daysTo(nx.due)} يوم</span>` : `<span class="pill ${daysTo(nx.due) <= 30 ? "warn" : ""}">بعد ${daysTo(nx.due)} يوم</span>`}` : '<span class="pill ok">مسدد بالكامل</span>'}</div><div><span>قيود الاستحقاق</span><b>${ms.filter(x => x.e).length} / ${ms.length}</b>${pa ? ` <span class="pill warn">${pa} شهر بدون قيد</span>` : ""}</div></div>
           <div class="acts"><button class="btn sm pri" data-act="leaseSched" data-id="${L.id}">الأقساط والشيكات</button><button class="btn sm" data-act="leaseAccr" data-id="${L.id}">قيود الاستحقاق الشهرية</button>${attBtn("leases", L.id, "أرشيف العقد " + L.no).replace('class="btn"', 'class="btn sm"').replace("المرفقات", "أرشيف العقد")}${can("leases") ? `<button class="btn sm" data-act="leaseEdit" data-id="${L.id}">تعديل العقد</button>` : ""}</div></div>`; }).join("")}</div>` : `<div class="empty">لا توجد عقود إيجار.</div>`}</div>`;
   }
 };
@@ -3260,35 +3270,37 @@ function openLease(id) {
 ACT.leaseDel = el => { const L = leaseOf(el.dataset.id); if (Object.keys(L.payments || {}).length) return toast("لا يمكن حذف عقد سُجِّلت عليه أقساط مسددة؛ يمكنك تغيير حالته إلى منتهٍ", true); if (S.col.entries.some(e => e.src?.leaseAccr?.id === L.id)) return toast("لا يمكن حذف عقد عليه قيود استحقاق؛ ألغِ القيود أولاً أو غيّر حالته إلى منتهٍ", true); confirmBox("حذف عقد إيجار", `سيُحذف العقد ${L.no}. هل أنت متأكد؟`, () => del("leases", L.id), "حذف"); };
 
 /* ---------- installments & cheques: mark paid / not paid (the payment vouchers are made separately) ---------- */
-const leaseHead = showLease => `<tr>${showLease ? "<th>العقد</th><th>المؤجر</th>" : ""}<th class="n">القسط</th><th>تاريخ الاستحقاق</th><th class="n">الإيجار</th><th class="n">ضريبة الإيجار</th><th class="n">الصيانة</th><th class="n">ضريبة الصيانة</th><th class="n">إجمالي القسط</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th><th></th></tr>`;
+const leaseHead = showLease => `<tr>${showLease ? "<th>العقد</th><th>المؤجر</th>" : ""}<th class="n">القسط</th><th>البند</th><th>تاريخ الاستحقاق</th><th class="n">قبل الضريبة</th><th class="n">الضريبة</th><th class="n">المبلغ</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th><th></th></tr>`;
 function leaseRowsHtml(rows, showLease) {
-  return rows.map(r => { const st = leaseRowSt(r); const dd = daysTo(r.due); const isD = r.kind !== "inst"; const c = chqOf(r);
-    return `<tr class="${isD ? "dep-row" : ""}">${showLease ? `<td><span class="code">${esc(r.L.no)}</span> ${esc(r.L.name)}</td><td>${esc(r.L.landlord)}</td>` : ""}<td class="n">${isD ? `<span class="pill ${r.kind === "dep" ? "acc" : "ok"}">${esc(r.k)}</span>` : r.k}</td><td class="n">${esc(r.due)}</td><td class="n">${fmt(r.amt)}</td><td class="n">${fmt(r.rentT)}</td><td class="n">${fmt(r.maint)}</td><td class="n">${fmt(r.maintT)}</td><td class="n"><b>${fmt(r.pay)}</b></td>
+  return rows.map(r => { const st = leaseRowSt(r); const dd = daysTo(r.due); const isD = r.kind === "dep" || r.kind === "depR"; const c = chqOf(r);
+    return `<tr class="${isD ? "dep-row" : ""}">${showLease ? `<td><span class="code">${esc(r.L.no)}</span> ${esc(r.L.name)}</td><td>${esc(r.L.landlord)}</td>` : ""}<td class="n">${isD ? "—" : r.k}</td><td>${isD ? `<span class="pill ${r.kind === "dep" ? "acc" : "ok"}">${esc(r.k)}</span>` : `<span class="pill ${r.kind === "maint" ? "warn" : "acc"}">${partLbl(r)}</span>`}</td><td class="n">${esc(r.due)}</td><td class="n">${fmt(r.kind === "maint" ? r.maint : r.amt)}</td><td class="n">${fmt(r.add)}</td><td class="n"><b>${fmt(r.pay)}</b></td>
       <td class="code">${esc(c.no || "—")}</td><td>${esc(c.bank || "")}</td>
       <td>${st === "paid" ? `<span class="pill ok">${r.kind === "depR" ? "مسترد" : "مسدد"} ${esc(r.paid.paidAt || "")}</span>` : st === "over" ? `<span class="pill bad">${r.kind === "depR" ? "لم يُسترد – " : "متأخر "}${-dd} يوم</span>` : dd === 0 ? '<span class="pill warn">مستحق اليوم</span>' : `<span class="pill ${dd <= 30 ? "warn" : ""}">بعد ${dd} يوم</span>`}</td>
       <td>${can("leases") ? `<button class="btn sm" data-act="leaseSched" data-id="${r.L.id}">تحديث</button>` : ""}</td></tr>`; }).join("");
 }
 ACT.leaseSched = el => { const L = leaseOf(el.dataset.id); if (!L) return; const ed = can("leases");
-  const all = [...leaseSchedule(L), ...depRows(L)]; const rows = {};
+  const all = [...leaseParts(L), ...depRows(L)]; const rows = {};
   for (const r of all) { const c = (L.chq || {})[r.key] || {}; rows[r.key] = { st: r.paid ? "paid" : "open", paidAt: r.paid?.paidAt || "", no: r.paid?.chqNo || c.no || "", bank: r.paid?.bank || c.bank || "" }; }
   openModal({ title: `الأقساط والشيكات – العقد ${L.no} – ${L.name}`, d: { rows }, saveLabel: "حفظ", okMsg: "تم حفظ الأقساط والشيكات", noSave: !ed, wide: true,
-    body() { const L2 = leaseOf(L.id); const sc = leaseSchedule(L2); const dr = depRows(L2); const R = this.d.rows;
-      const tr = r => { const x = R[r.key] || {}; const dd = daysTo(r.due); const isD = r.kind !== "inst"; const paid = x.st === "paid";
-        return `<tr class="${isD ? "dep-row" : paid ? "" : dd < 0 ? "warn-row" : ""}"><td class="n">${isD ? `<span class="pill ${r.kind === "dep" ? "acc" : "ok"}">${esc(r.k)}</span>` : r.k}</td><td class="n">${esc(r.due)}</td><td class="n">${fmt(r.amt)}</td><td class="n">${fmt(r.rentT)}</td><td class="n">${fmt(r.maint)}</td><td class="n">${fmt(r.maintT)}</td><td class="n"><b>${fmt(r.pay)}</b></td>
+    body() { const L2 = leaseOf(L.id); const sc = leaseParts(L2); const dr = depRows(L2); const R = this.d.rows;
+      const tr = r => { const x = R[r.key] || {}; const dd = daysTo(r.due); const isD = r.kind === "dep" || r.kind === "depR"; const paid = x.st === "paid";
+        return `<tr class="${isD ? "dep-row" : r.kind === "maint" ? "maint-row" : paid ? "" : dd < 0 ? "warn-row" : ""}${!isD && r.kind === "maint" && !paid && dd < 0 ? " warn-row" : ""}"><td class="n">${isD ? "" : r.kind === "maint" ? "" : `<b>${r.k}</b>`}</td><td>${isD ? `<span class="pill ${r.kind === "dep" ? "acc" : "ok"}">${esc(r.k)}</span>` : `<span class="pill ${r.kind === "maint" ? "warn" : "acc"}">${partLbl(r)}</span>`}</td><td class="n">${esc(r.due)}</td><td class="n">${fmt(r.kind === "maint" ? r.maint : r.amt)}</td><td class="n">${fmt(r.add)}</td><td class="n"><b>${fmt(r.pay)}</b></td>
           <td><input class="ltr" style="width:110px" data-scope="md" data-bind="d.rows.${r.key}.no" value="${esc(x.no)}" placeholder="رقم الشيك" ${ed ? "" : "disabled"}></td><td><input style="width:130px" data-scope="md" data-bind="d.rows.${r.key}.bank" value="${esc(x.bank)}" placeholder="البنك" ${ed ? "" : "disabled"}></td>
           <td><select data-scope="md" data-bind="d.rows.${r.key}.st" data-re ${ed ? "" : "disabled"} style="min-width:115px" class="st-${paid ? "ok" : dd < 0 ? "bad" : "open"}">${opt([["open", r.kind === "depR" ? "لم يُسترد" : "غير مسدد"], ["paid", r.kind === "depR" ? "مسترد" : "مسدد"]], x.st)}</select>${!paid && dd < 0 ? `<div><small style="color:var(--bad)">متأخر ${-dd} يوم</small></div>` : ""}</td>
           <td>${paid ? `<input type="date" style="width:140px" data-scope="md" data-bind="d.rows.${r.key}.paidAt" value="${esc(x.paidAt || r.due)}" ${ed ? "" : "disabled"} title="تاريخ السداد / الخصم">` : ""}</td>
           <td>${attBtn("leases", L.id + "_" + r.key, `${L.no} – ${r.kind === "inst" ? "قسط " + r.due : r.k}`).replace('class="btn"', 'class="btn sm"').replace("المرفقات", "أرشيف")}</td></tr>`; };
-      const np = sc.filter(r => R[r.key]?.st === "paid");
-      return `<div class="bar" style="margin-bottom:8px"><span class="pill ok">مسدد: ${np.length} / ${sc.length} (${fmt(sumBy(np, r => r.pay))})</span><span class="pill">المتبقي: ${fmt(sumBy(sc.filter(r => R[r.key]?.st !== "paid"), r => r.pay))}</span></div>
-        <div class="tbl-wrap"><table class="lease-tbl"><thead><tr><th class="n">القسط</th><th>الاستحقاق</th><th class="n">الإيجار</th><th class="n">ضريبة الإيجار</th><th class="n">الصيانة</th><th class="n">ضريبة الصيانة</th><th class="n">إجمالي القسط</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th><th>تاريخ السداد</th><th></th></tr></thead><tbody>
+      const np = sc.filter(r => R[r.key]?.st === "paid"); const tot = (k, a) => fmt(sumBy(a, r => r[k]));
+      const rp = sc.filter(r => r.kind !== "maint"), mp = sc.filter(r => r.kind === "maint");
+      return `<div class="bar" style="margin-bottom:8px"><span class="pill ok">مسدد: ${np.length} / ${sc.length} دفعة (${fmt(sumBy(np, r => r.pay))})</span><span class="pill">المتبقي: ${fmt(sumBy(sc.filter(r => R[r.key]?.st !== "paid"), r => r.pay))}</span>${mp.length ? `<span class="pill acc">شيكات الإيجار: ${rp.filter(r => R[r.key]?.st === "paid").length}/${rp.length} مسدد</span><span class="pill warn">شيكات الصيانة: ${mp.filter(r => R[r.key]?.st === "paid").length}/${mp.length} مسدد</span>` : ""}</div>
+        <div class="tbl-wrap"><table class="lease-tbl"><thead><tr><th class="n">القسط</th><th>البند</th><th>الاستحقاق</th><th class="n">قبل الضريبة</th><th class="n">الضريبة</th><th class="n">المبلغ شامل الضريبة</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th><th>تاريخ السداد</th><th></th></tr></thead><tbody>
         ${sc.map(tr).join("")}
-        <tr class="tot"><td colspan="2">الإجمالي</td><td class="n">${fmt(sumBy(sc, r => r.amt))}</td><td class="n">${fmt(sumBy(sc, r => r.rentT))}</td><td class="n">${fmt(sumBy(sc, r => r.maint))}</td><td class="n">${fmt(sumBy(sc, r => r.maintT))}</td><td class="n">${fmt(sumBy(sc, r => r.pay))}</td><td colspan="5"></td></tr>
-        ${dr.length ? `<tr class="sec"><td colspan="12">التأمين – ${fmt(leaseDep(L2))}${L2.depMode !== "x" ? ` (إيجار ${L2.depMode} ${+L2.depMode === 1 ? "شهر" : "أشهر"})` : ""} · حساب ${esc(acc(L2.depAcc)?.name || "—")}</td></tr>${dr.map(tr).join("")}` : ""}</tbody></table></div>
-        <div class="info">اكتب رقم الشيك والبنك أمام كل قسط، واختر "مسدد" للقسط الذي خصمه المؤجر مع تاريخ الخصم، ثم اضغط "حفظ". سندات صرف الشيكات تُعمل من شاشة سند الصرف، وقيود المصروف من "قيود الاستحقاق الشهرية". زر "أرشيف" لإرفاق صورة الشيك أو الإيصال.</div>`; },
+        <tr class="tot"><td colspan="3">إجمالي الإيجار</td><td class="n">${tot("amt", rp)}</td><td class="n">${tot("add", rp)}</td><td class="n">${tot("pay", rp)}</td><td colspan="5"></td></tr>
+        ${mp.length ? `<tr class="tot"><td colspan="3">إجمالي الصيانة</td><td class="n">${tot("maint", mp)}</td><td class="n">${tot("add", mp)}</td><td class="n">${tot("pay", mp)}</td><td colspan="5"></td></tr>` : ""}
+        ${dr.length ? `<tr class="sec"><td colspan="11">التأمين – ${fmt(leaseDep(L2))}${L2.depMode !== "x" ? ` (إيجار ${L2.depMode} ${+L2.depMode === 1 ? "شهر" : "أشهر"})` : ""} · حساب ${esc(acc(L2.depAcc)?.name || "—")}</td></tr>${dr.map(tr).join("")}` : ""}</tbody></table></div>
+        <div class="info">لكل قسط سطران: شيك الإيجار وشيك الصيانة. اكتب رقم الشيك والبنك أمام كل منهما، واختر "مسدد" للشيك الذي خصمه المؤجر مع تاريخ الخصم، ثم اضغط "حفظ". سندات صرف الشيكات تُعمل من شاشة سند الصرف، وقيود المصروف من "قيود الاستحقاق الشهرية". زر "أرشيف" لإرفاق صورة الشيك أو الإيصال.</div>`; },
     async save() { const L2 = leaseOf(L.id); const p = { ...(L2.payments || {}) }; const c = {};
       for (const [k, x] of Object.entries(this.d.rows)) { const no = (x.no || "").trim(), bank = (x.bank || "").trim(); if (no || bank) c[k] = { no, bank };
-        const due = k === "dep" ? L2.depDue || L2.start : k === "depR" ? L2.end : k;
+        const due = k === "dep" ? L2.depDue || L2.start : k === "depR" ? L2.end : k.replace(/^m:/, "");
         if (x.st === "paid") p[k] = { ...(p[k] || {}), paidAt: x.paidAt || due, chqNo: no, bank, manual: !p[k]?.entryId }; else delete p[k]; }
       await patch("leases", L.id, { payments: p, chq: c }); } });
 };
@@ -3299,7 +3311,7 @@ V.leaseDue = {
   render() {
     const f = (S.f.leaseDue ||= { days: "30", over: true, paid: false, lease: "" });
     const win = num(f.days); const rows = [];
-    for (const L of S.col.leases) { if (L.status === "ended" || (f.lease && L.id !== f.lease)) continue; for (const r of [...leaseSchedule(L), ...depRows(L)]) { const st = leaseRowSt(r); const dd = daysTo(r.due);
+    for (const L of S.col.leases) { if (L.status === "ended" || (f.lease && L.id !== f.lease)) continue; for (const r of [...leaseParts(L), ...depRows(L)]) { const st = leaseRowSt(r); const dd = daysTo(r.due);
       if (st === "paid") { if (f.paid && dd >= -win && dd <= win) rows.push(r); continue; } if (st === "over") { if (f.over) rows.push(r); continue; } if (dd <= win) rows.push(r); } }
     rows.sort((a, b) => a.due.localeCompare(b.due));
     const out = rows.filter(r => r.kind !== "depR"); const S1 = k => r2(out.filter(r => leaseRowSt(r) === k).reduce((x, r) => x + r.pay, 0)); const N1 = k => out.filter(r => leaseRowSt(r) === k).length;
@@ -3321,11 +3333,11 @@ V.leasePaid = {
   render() {
     const t = todayStr(); const f = (S.f.leasePaid ||= { from: yearStart(t), to: t, lease: "", detail: false });
     const items = [];
-    for (const L of S.col.leases) { if (f.lease && L.id !== f.lease) continue; for (const r of [...leaseSchedule(L), ...depRows(L)]) { const p = r.paid; if (!p || !p.paidAt || (f.from && p.paidAt < f.from) || (f.to && p.paidAt > f.to)) continue; items.push(r); } }
+    for (const L of S.col.leases) { if (f.lease && L.id !== f.lease) continue; for (const r of [...leaseParts(L), ...depRows(L)]) { const p = r.paid; if (!p || !p.paidAt || (f.from && p.paidAt < f.from) || (f.to && p.paidAt > f.to)) continue; items.push(r); } }
     items.sort((a, b) => a.paid.paidAt.localeCompare(b.paid.paidAt));
     const Z = () => ({ rent: 0, rentT: 0, maint: 0, maintT: 0, dep: 0, depR: 0, n: 0 });
     const M = {}; for (const r of items) { const m = r.paid.paidAt.slice(0, 7); const o = (M[m] ||= Z()); o.n++;
-      if (r.kind === "inst") { o.rent += r.amt; o.rentT += r.rentT; o.maint += r.maint; o.maintT += r.maintT; } else o[r.kind] += r.amt; }
+      if (r.kind === "inst") { o.rent += r.amt; o.rentT += r.rentT; } else if (r.kind === "maint") { o.maint += r.maint; o.maintT += r.maintT; } else o[r.kind] += r.amt; }
     const net = o => r2(o.rent + o.rentT + o.maint + o.maintT + o.dep - o.depR);
     const ms = Object.keys(M).sort(); const T = Z(); for (const m of ms) for (const k in T) T[k] += M[m][k];
     const row = (l, o, cls = "") => `<tr class="${cls}"><td>${l}</td><td class="n">${o.n}</td><td class="n">${fmt(o.rent)}</td><td class="n">${fmt(o.rentT)}</td><td class="n">${fmt(o.maint)}</td><td class="n">${fmt(o.maintT)}</td><td class="n">${fmt(o.dep)}</td><td class="n">${fmt(o.depR)}</td><td class="n"><b>${fmtS(net(o))}</b></td></tr>`;
@@ -3337,7 +3349,7 @@ V.leasePaid = {
       ${ms.length ? `<div class="tbl-wrap"><table><thead><tr><th>الشهر</th><th class="n">عدد الدفعات</th><th class="n">الإيجار</th><th class="n">ضريبة الإيجار</th><th class="n">الصيانة</th><th class="n">ضريبة الصيانة</th><th class="n">تأمين مدفوع</th><th class="n">تأمين مسترد</th><th class="n">صافي المسدد</th></tr></thead><tbody>
         ${ms.map(m => row(ymName(m), M[m])).join("")}${row("الإجمالي", T, "tot")}</tbody></table></div>
       ${f.detail ? `<h3>تفاصيل الدفعات</h3><div class="tbl-wrap"><table><thead><tr><th>تاريخ السداد</th><th>العقد</th><th>البند</th><th>الاستحقاق</th><th class="n">المبلغ</th><th>رقم الشيك</th><th>البنك</th></tr></thead><tbody>
-        ${items.map(r => { const c = chqOf(r); return `<tr><td class="n">${esc(r.paid.paidAt)}</td><td><span class="code">${esc(r.L.no)}</span> ${esc(r.L.name)}</td><td>${r.kind === "inst" ? `قسط ${r.k}` : esc(r.k)}</td><td class="n">${esc(r.due)}</td><td class="n">${r.kind === "depR" ? fmtS(-r.pay) : fmt(r.pay)}</td><td class="code">${esc(c.no)}</td><td>${esc(c.bank)}</td></tr>`; }).join("")}</tbody></table></div>` : ""}`
+        ${items.map(r => { const c = chqOf(r); return `<tr><td class="n">${esc(r.paid.paidAt)}</td><td><span class="code">${esc(r.L.no)}</span> ${esc(r.L.name)}</td><td>${r.kind === "inst" || r.kind === "maint" ? `قسط ${r.k} – ${partLbl(r)}` : esc(r.k)}</td><td class="n">${esc(r.due)}</td><td class="n">${r.kind === "depR" ? fmtS(-r.pay) : fmt(r.pay)}</td><td class="code">${esc(c.no)}</td><td>${esc(c.bank)}</td></tr>`; }).join("")}</tbody></table></div>` : ""}`
       : `<div class="empty">لا توجد دفعات مسددة في هذه الفترة.</div>`}</div>`;
   }
 };
