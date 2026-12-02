@@ -1057,7 +1057,7 @@ ACT.seed = async el => {
 function accRowHtml(a, depth, k, open, tree) {
   const b = sumLines(leavesOf(a.id)).close;
   return `<tr class="${a.level === 1 ? "g1" : a.level === 2 ? "g2" : ""}"><td><span class="indent" style="width:${depth * 18}px"></span>${tree && k.length ? `<button class="tog" data-act="treeTgl" data-id="${a.id}" aria-label="فتح">${open ? "▾" : "◂"}</button>` : `<span class="indent" style="width:20px"></span>`}<span class="code">${esc(a.code)}</span></td>
-      <td>${esc(a.name)}${a.fields?.empNo ? ` <span class="pill">رقم وظيفي ${esc(a.fields.empNo)}</span>` : ""}</td><td>${a.level}</td><td>${a.nature === "debit" ? "مدين" : "دائن"}</td><td>${a.level === 4 ? esc(KINDS[a.kind] || "") + (a.asset?.closed ? ' <span class="pill bad">مقفل</span>' : "") : '<span class="pill">تجميعي</span>'}</td><td class="muted">${esc(FSL[a.fsLine]?.[3] || "—")}</td><td class="n">${fmtS(b)}</td>
+      <td>${esc(a.name)}${a.fields?.empNo ? ` <span class="pill">رقم وظيفي ${esc(a.fields.empNo)}</span>` : ""}${a.kind === "employee" && ccOf(a.fields?.dept) ? ` <span class="pill acc">${esc(ccOf(a.fields.dept).name)}</span>` : ""}</td><td>${a.level}</td><td>${a.nature === "debit" ? "مدين" : "دائن"}</td><td>${a.level === 4 ? esc(KINDS[a.kind] || "") + (a.asset?.closed ? ' <span class="pill bad">مقفل</span>' : "") : '<span class="pill">تجميعي</span>'}</td><td class="muted">${esc(FSL[a.fsLine]?.[3] || "—")}</td><td class="n">${fmtS(b)}</td>
       <td><div class="acts">${can("master") ? `${a.level < 4 ? `<button class="btn sm" data-act="accNew" data-p="${a.id}">+ فرعي</button><button class="btn sm" data-act="accBulk" data-p="${a.id}" title="إنشاء حتى 10 حسابات فرعية دفعة واحدة">+ عدة حسابات</button>` : ""}<button class="btn sm" data-act="accEdit" data-id="${a.id}">تعديل</button><button class="btn sm ghost" data-act="accCopy" data-id="${a.id}" title="إنشاء حساب مشابه بالرقم التالي">نسخ</button>` : ""}</div></td></tr>`;
 }
 function accRowsHtml() {
@@ -1101,7 +1101,7 @@ function xlsxSave(name, sheets) {
 }
 ACT.coaXls = () => {
   const rows = [["الكود", "اسم الحساب", "المستوى", "الحساب الأب", "التصنيف", "الطبيعة", "النوع", "بند القوائم المالية", "تصنيف المصروف", "بيانات إضافية", "الرصيد"]];
-  for (const a of S.idx.accs) { const p = acc(a.parentId); const fl = a.fields || {}; rows.push([a.code, a.name, a.level, p ? p.code : "", CLS[a.cls] || "", a.nature === "debit" ? "مدين" : "دائن", a.level === 4 ? KINDS[a.kind] || "" : "تجميعي", FSL[a.fsLine]?.[3] || "", EXPC[a.expClass] || "", [fl.empNo && "رقم وظيفي: " + fl.empNo, fl.taxNo && "رقم ضريبي: " + fl.taxNo, fl.cr && "سجل: " + fl.cr, fl.phone && "هاتف: " + fl.phone, fl.location && "الموقع: " + fl.location, fl.holder && "صاحب العهدة: " + fl.holder, fl.move && "حركة: " + MOVES[fl.move]].filter(Boolean).join(" | "), r2(sumLines(leavesOf(a.id)).close)]); }
+  for (const a of S.idx.accs) { const p = acc(a.parentId); const fl = a.fields || {}; rows.push([a.code, a.name, a.level, p ? p.code : "", CLS[a.cls] || "", a.nature === "debit" ? "مدين" : "دائن", a.level === 4 ? KINDS[a.kind] || "" : "تجميعي", FSL[a.fsLine]?.[3] || "", EXPC[a.expClass] || "", [fl.empNo && "رقم وظيفي: " + fl.empNo, fl.dept && ccOf(fl.dept) && "الإدارة: " + ccName(fl.dept), fl.taxNo && "رقم ضريبي: " + fl.taxNo, fl.cr && "سجل: " + fl.cr, fl.phone && "هاتف: " + fl.phone, fl.location && "الموقع: " + fl.location, fl.holder && "صاحب العهدة: " + fl.holder, fl.move && "حركة: " + MOVES[fl.move]].filter(Boolean).join(" | "), r2(sumLines(leavesOf(a.id)).close)]); }
   xlsxSave(`شجرة الحسابات ${todayStr()}.xlsx`, [["شجرة الحسابات", rows, [12, 36, 8, 12, 12, 8, 14, 28, 16, 40, 14]]]);
 };
 function suggestCode(parent) {
@@ -1135,7 +1135,7 @@ function accForm(m) {
   ${isL4 && d.kind ? (fixed ? `<div class="info">يظهر هذا الحساب في: ${fixed.map(k => SHOWK[k]).join("، ")} فقط، وهذا إعداد ثابت لهذا النوع من الحسابات.</div>` : `<h3>الشاشات التي يظهر فيها الحساب للاختيار</h3><div class="chips">${Object.entries(SHOWK).map(([k, l]) => `<label class="check" style="min-height:auto"><input type="checkbox" data-scope="md" data-bind="d.show_${k}" ${chk(d["show_" + k])}> ${esc(l)}</label>`).join("")}</div><div class="muted" style="font-size:.85em;margin-top:4px">أزل العلامة لإخفاء الحساب عن المستخدمين في الشاشة المعنية.</div>`) : ""}
   ${d.kind === "inventory" ? `<h3>بيانات المخزن</h3><div class="grid">${inp("location", "الموقع <i>*</i>", false, "wide")}</div>` : ""}
   ${d.kind === "custody" ? `<h3>بيانات العهدة</h3><div class="grid">${inp("holder", "اسم صاحب العهدة <i>*</i>")}<label class="fld"><span>قيمة العهدة <i>*</i></span><input type="number" step="any" data-scope="md" data-bind="d.fields.limit" value="${esc(fl.limit)}"></label></div>` : ""}
-  ${d.kind === "employee" ? `<h3>بيانات الموظف</h3><div class="grid">${inp("empNo", "الرقم الوظيفي <i>*</i>", true)}${inp("job", "الوظيفة")}${inp("phone", "رقم الهاتف", true)}</div>` : ""}
+  ${d.kind === "employee" ? `<h3>بيانات الموظف</h3><div class="grid">${inp("empNo", "الرقم الوظيفي <i>*</i>", true)}${inp("job", "الوظيفة")}${inp("phone", "رقم الهاتف", true)}<label class="fld s2"><span>الإدارة (مركز التكلفة)</span><select data-scope="md" data-bind="d.fields.dept">${ccOptions(d.fields.dept, null, "— اختر الإدارة —", true)}</select></label></div>` : ""}
   ${d.kind === "customer" || d.kind === "supplier" ? `<h3>بيانات ${d.kind === "customer" ? "العميل" : "المورد"}</h3><div class="grid">
     ${inp("address", "العنوان", false, "wide")}${inp("cr", "السجل التجاري", true)}${inp("taxNo", "رقم التسجيل الضريبي", true)}${inp("phone", "رقم الهاتف", true)}</div>
     <h3>البيانات البنكية (اختيارية)</h3><div class="grid">${inp("bankName", "اسم البنك")}${inp("bankAcct", "رقم الحساب", true)}${inp("iban", "رقم الآيبان (IBAN)", true, "s2")}
@@ -1162,14 +1162,14 @@ function accForm(m) {
     ${cat ? (cat.depreciable === false ? `<div class="info">هذه الفئة غير قابلة للإهلاك.</div>` : `<div class="info">من إعدادات الفئة: مجمع الإهلاك ← ${esc(accLabel(acc(cat.accDep)))}. مصروف الإهلاك ← ${esc(accLabel(acc(cat.expGeneral)))} إذا كان مركز التكلفة عمومياً، أو ${esc(accLabel(acc(cat.expOperating)))} إذا كان تشغيلياً. العمر الافتراضي للفئة ${num(cat.lifeY)} سنة${num(cat.lifeM) ? " و" + num(cat.lifeM) + " شهر" : ""}.</div>`) : ""}
     ${booked ? `<div class="info">سُجِّل على هذا الأصل إهلاك بقيمة ${fmt(booked)}، لذا أصبحت الفئة والعمر ومركز التكلفة غير قابلة للتعديل. لتغيير مركز التكلفة استخدم "تغيير مركز التكلفة" من سجل الأصول.</div>` : ""}` : ""}`;
 }
-HOOK.assetEmp = (el, m) => { const e = acc(m.d.asset._emp); if (e) { m.d.asset.owner = e.name; m.d.asset.ownerEmp = e.fields?.empNo || ""; } m.d.asset._emp = ""; };
+HOOK.assetEmp = (el, m) => { const e = acc(m.d.asset._emp); if (e) { m.d.asset.owner = e.name; m.d.asset.ownerEmp = e.fields?.empNo || ""; if (!m.d.asset.cc && ccOf(e.fields?.dept)) m.d.asset.cc = e.fields.dept; } m.d.asset._emp = ""; };
 HOOK.assetCat = (el, m) => { const c = catOf(m.d.asset.cat); if (c && !m.id) { m.d.asset.lifeY = String(c.depreciable === false ? 0 : num(c.lifeY)); m.d.asset.lifeM = String(c.depreciable === false ? 0 : num(c.lifeM)); } };
 HOOK.accKind = (el, m) => { const d = m.d; if (!d._showTouched) { const l = showDef({ kind: d.kind }); for (const k of Object.keys(SHOWK)) d["show_" + k] = l.includes(k); } };
 /* copy keeps the account's setup (type, statement line, flags, asset category…) but not its identity data */
 function accCopyData(src, p) {
   const d = clone(src); delete d.id; delete d.createdAt; delete d.updatedAt; delete d.updatedBy;
   d.code = suggestCode(p); d.name = "";
-  const f = src.fields || {}; d.fields = {}; for (const k of ["move", "bankAccountId", "bankCur", "bankCountry"]) if (f[k]) d.fields[k] = f[k];
+  const f = src.fields || {}; d.fields = {}; for (const k of ["move", "bankAccountId", "bankCur", "bankCountry", "dept", "job"]) if (f[k]) d.fields[k] = f[k];
   const a = src.asset || {}; d.asset = {}; for (const k of ["cat", "sub", "lifeY", "lifeM", "cc", "location"]) if (a[k] !== undefined) d.asset[k] = a[k]; if (a.extra) d.asset.extra = clone(a.extra);
   return d;
 }
@@ -1241,6 +1241,7 @@ ACT.accBulk = el => {
       <label class="fld"><span>طبيعة الحساب</span><select data-scope="md" data-bind="d.nature">${opt([["debit", "مدين"], ["credit", "دائن"]], d.nature)}</select></label>
       ${isL4 ? `<label class="fld"><span>نوع الحساب</span><select data-scope="md" data-bind="d.kind" data-re>${opt(L4KINDS.filter(([k]) => BULK_KINDS.includes(k)), d.kind)}</select></label>` : ""}
       <label class="fld s2"><span>البند في القوائم المالية</span><select data-scope="md" data-bind="d.fsLine">${opt(FS.filter(f => ["revenue", "expense"].includes(p.cls) ? f[1] === "PL" : f[1] === "BS").map(f => [f[0], f[3]]), d.fsLine, "— اختر —")}</select></label>
+      ${d.kind === "employee" ? `<label class="fld s2"><span>الإدارة (مركز التكلفة) لكل الموظفين</span><select data-scope="md" data-bind="d.dept">${ccOptions(d.dept, null, "— اختر الإدارة —", true)}</select></label>` : ""}
       ${isL4 ? `<label class="check s2"><input type="checkbox" data-scope="md" data-bind="d.ccLink" ${chk(d.ccLink)}> مرتبطة بمراكز التكلفة</label><label class="check s2"><input type="checkbox" data-scope="md" data-bind="d.taxable" ${chk(d.taxable)}> يظهر معها اختيار كود الضريبة</label>` : ""}</div>
       ${tpl ? `<div class="muted" style="font-size:.85em;margin:6px 0">الإعدادات مأخوذة افتراضياً من آخر حساب في المجموعة: ${esc(tpl.code)} — ${esc(tpl.name)}${isL4 ? "، وكذلك الشاشات التي يظهر فيها الحساب." : ""}</div>` : ""}
       <div class="tbl-wrap" style="margin-top:10px"><table class="lines"><thead><tr><th>#</th><th>الكود</th><th style="min-width:240px">اسم الحساب *</th>${ex ? `<th>${ex[0]}</th>${ex[1] ? `<th>${ex[1]}</th>` : ""}` : ""}</tr></thead><tbody>
@@ -1257,7 +1258,7 @@ ACT.accBulk = el => {
       const showL = isL4 && tpl && tpl.kind === d.kind ? showList(tpl) : showDef({ kind: d.kind });
       const now = new Date().toISOString();
       for (const r of d.rows) {
-        const fields = d.kind === "employee" ? { empNo: r.x1, job: r.x2 || "" } : d.kind === "inventory" ? { location: r.x1 } : d.kind === "custody" ? { holder: r.x1, limit: num(r.x2) } : d.kind === "customer" || d.kind === "supplier" ? { taxNo: r.x1, phone: (r.x2 || "").trim() } : {};
+        const fields = d.kind === "employee" ? { empNo: r.x1, job: r.x2 || "", ...(d.dept ? { dept: d.dept } : {}) } : d.kind === "inventory" ? { location: r.x1 } : d.kind === "custody" ? { holder: r.x1, limit: num(r.x2) } : d.kind === "customer" || d.kind === "supplier" ? { taxNo: r.x1, phone: (r.x2 || "").trim() } : {};
         const doc = { code: r.code, name: r.name, parentId: p.id, level: lvl, cls: p.cls, nature: d.nature, fsLine: d.fsLine || "", kind: isL4 ? d.kind : "", expClass: p.cls === "expense" ? p.expClass || "" : "", fields, asset: {}, createdAt: now, ...stamp() };
         if (isL4) { doc.ccLink = !!d.ccLink; doc.taxable = !!d.taxable; doc.showIn = showL; doc.showV = 4; }
         await put("accounts", null, doc); reindex();
@@ -2900,7 +2901,7 @@ V.stmt = {
     const L = ledgerFor(!!f.posted, !!f.draft); const bankMode = !!f.bankMode; const ba = baOf(f.ba);
     let ids = null, pred = null, hCode = "", hName = "", hSub = "";
     if (bankMode && ba) { ids = S.idx.accs.filter(a => isBankAcc(a) && (!f.bview || (f.bview === "main" ? a.kind === "bankMain" : a.kind === "bankSub"))).map(a => a.id); pred = x => x.l.bankAccountId === ba.id; hCode = ba.number; hName = baLabel(ba); hSub = ba.iban ? "IBAN " + ba.iban : ""; }
-    const a = acc(f.acc); if (!bankMode && a) { ids = [...leavesOf(a.id)]; hCode = a.code; hName = a.name; hSub = [a.fields?.empNo && "الرقم الوظيفي " + a.fields.empNo, a.fields?.taxNo && "الرقم الضريبي " + a.fields.taxNo].filter(Boolean).join(" · "); }
+    const a = acc(f.acc); if (!bankMode && a) { ids = [...leavesOf(a.id)]; hCode = a.code; hName = a.name; hSub = [a.fields?.empNo && "الرقم الوظيفي " + a.fields.empNo, a.kind === "employee" && ccOf(a.fields?.dept) && "الإدارة: " + ccOf(a.fields.dept).name, a.fields?.taxNo && "الرقم الضريبي " + a.fields.taxNo].filter(Boolean).join(" · "); }
     if (bankMode && ba && !f.cur && ba.currency && ba.currency !== BASE() && f._curFor !== ba.id) { f.cur = ba.currency; f._curFor = ba.id; }
     const curs = ids ? [...new Set(ids.flatMap(id => (L.byAcc.get(id) || []).filter(x => !pred || pred(x)).map(lCur)).concat(f.cur ? [f.cur] : []))].sort() : []; const cur = f.cur || "";
     const isBank = bankMode || isBankAcc(a);
