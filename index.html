@@ -165,6 +165,12 @@ td.chq{min-width:150px}td.chq input{display:block;width:100%;min-width:130px;pad
 .lf-sec h3{margin:0 0 10px;font-size:.98em;color:var(--acc)}
 .lf-calc{margin:4px 0 10px}.lf-calc table{width:100%;max-width:620px}
 tr.maint-row td{border-top:0;background:color-mix(in srgb,var(--surface2) 70%,transparent)}
+.ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:640px){.ai-grid{grid-template-columns:1fr}}
+.ai-sec{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}.ai-sec.wide{grid-column:1/-1}
+.ai-sec h3{margin:0 0 8px;font-size:.95em;color:var(--acc)}
+.ai-r{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:.92em}.ai-r span{color:var(--muted)}
+.ai-x{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.ai-x>div{background:var(--surface2);border-radius:9px;padding:8px 11px}.ai-x span{display:block;font-size:.78em;color:var(--muted)}.ai-x b{font-weight:600}
 tr.warn-row td{background:color-mix(in srgb,#f59e0b 9%,transparent)}
 select.st-ok{border-color:#167a5a;color:#167a5a;font-weight:600}select.st-bad{border-color:var(--bad);color:var(--bad)}
 tr.dep-row td{background:color-mix(in srgb,var(--acc-soft) 45%,transparent)}
@@ -1145,12 +1151,18 @@ function accForm(m) {
     <label class="fld"><span>+ أشهر</span><input type="number" min="0" max="11" data-scope="md" data-bind="d.asset.lifeM" value="${esc(d.asset.lifeM)}" ${booked ? "disabled" : ""}></label>
     <label class="fld"><span>طريقة الإهلاك</span><select disabled><option>القسط الثابت</option></select></label>`}
     <label class="fld s2"><span>مركز التكلفة <i>*</i></span><select data-scope="md" data-bind="d.asset.cc" ${booked ? "disabled" : ""}>${ccOptions(d.asset.cc, null, "— اختر —")}</select></label>
-    <label class="fld"><span>المسؤول عن الأصل</span><input data-scope="md" data-bind="d.asset.owner" value="${esc(d.asset.owner)}"></label>
+    <label class="fld s2"><span>اختيار المسؤول من الموظفين</span><select data-scope="md" data-bind="d.asset._emp" data-re="assetEmp">${opt(S.idx.accs.filter(a => a.kind === "employee" && isLeaf(a)).map(a => [a.id, a.name + (a.fields?.empNo ? " — " + a.fields.empNo : "")]), "", "— اختر موظفاً لتعبئة الاسم والرقم الوظيفي —")}</select></label>
+    <label class="fld"><span>المسؤول عن الأصل</span><input data-scope="md" data-bind="d.asset.owner" value="${esc(d.asset.owner || "")}"></label>
+    <label class="fld"><span>الرقم الوظيفي للمسؤول</span><input class="ltr" data-scope="md" data-bind="d.asset.ownerEmp" value="${esc(d.asset.ownerEmp || "")}"></label>
+    <label class="fld"><span>الموقع</span><input data-scope="md" data-bind="d.asset.location" value="${esc(d.asset.location || "")}"></label>
     <label class="fld"><span>الرقم التسلسلي</span><input class="ltr" data-scope="md" data-bind="d.asset.serial" value="${esc(d.asset.serial)}"></label>
     <label class="fld"><span>كود الأصل (اختياري)</span><input class="ltr" data-scope="md" data-bind="d.asset.tag" value="${esc(d.asset.tag)}"></label></div>
+    ${(cat?.xf || []).length || Object.keys(d.asset.extra || {}).length ? `<h3>البيانات الإضافية${cat ? " – " + esc(cat.name) : ""}</h3><div class="grid">${[...new Set([...(cat?.xf || []), ...Object.keys(d.asset.extra || {})])].map(k => `<label class="fld"><span>${esc(k)}</span><input data-scope="md" data-bind="d.asset.extra.${esc(k)}" value="${esc((d.asset.extra || {})[k] || "")}"></label>`).join("")}</div>` : cat ? `<div class="muted" style="font-size:.85em;margin:6px 0">لإضافة حقول مثل نوع الشاشة ومواصفات الجهاز، عرّفها في الفئة "${esc(cat.name)}" من شاشة فئات الأصول.</div>` : ""}
+    <label class="fld wide" style="margin-top:6px"><span>مواصفات وملاحظات أخرى</span><textarea data-scope="md" data-bind="d.asset.specs" rows="2">${esc(d.asset.specs || "")}</textarea></label>
     ${cat ? (cat.depreciable === false ? `<div class="info">هذه الفئة غير قابلة للإهلاك.</div>` : `<div class="info">من إعدادات الفئة: مجمع الإهلاك ← ${esc(accLabel(acc(cat.accDep)))}. مصروف الإهلاك ← ${esc(accLabel(acc(cat.expGeneral)))} إذا كان مركز التكلفة عمومياً، أو ${esc(accLabel(acc(cat.expOperating)))} إذا كان تشغيلياً. العمر الافتراضي للفئة ${num(cat.lifeY)} سنة${num(cat.lifeM) ? " و" + num(cat.lifeM) + " شهر" : ""}.</div>`) : ""}
     ${booked ? `<div class="info">سُجِّل على هذا الأصل إهلاك بقيمة ${fmt(booked)}، لذا أصبحت الفئة والعمر ومركز التكلفة غير قابلة للتعديل. لتغيير مركز التكلفة استخدم "تغيير مركز التكلفة" من سجل الأصول.</div>` : ""}` : ""}`;
 }
+HOOK.assetEmp = (el, m) => { const e = acc(m.d.asset._emp); if (e) { m.d.asset.owner = e.name; m.d.asset.ownerEmp = e.fields?.empNo || ""; } m.d.asset._emp = ""; };
 HOOK.assetCat = (el, m) => { const c = catOf(m.d.asset.cat); if (c && !m.id) { m.d.asset.lifeY = String(c.depreciable === false ? 0 : num(c.lifeY)); m.d.asset.lifeM = String(c.depreciable === false ? 0 : num(c.lifeM)); } };
 HOOK.accKind = (el, m) => { const d = m.d; if (!d._showTouched) { const l = showDef({ kind: d.kind }); for (const k of Object.keys(SHOWK)) d["show_" + k] = l.includes(k); } };
 /* copy keeps the account's setup (type, statement line, flags, asset category…) but not its identity data */
@@ -1158,7 +1170,7 @@ function accCopyData(src, p) {
   const d = clone(src); delete d.id; delete d.createdAt; delete d.updatedAt; delete d.updatedBy;
   d.code = suggestCode(p); d.name = "";
   const f = src.fields || {}; d.fields = {}; for (const k of ["move", "bankAccountId", "bankCur", "bankCountry"]) if (f[k]) d.fields[k] = f[k];
-  const a = src.asset || {}; d.asset = {}; for (const k of ["cat", "sub", "lifeY", "lifeM", "cc"]) if (a[k] !== undefined) d.asset[k] = a[k];
+  const a = src.asset || {}; d.asset = {}; for (const k of ["cat", "sub", "lifeY", "lifeM", "cc", "location"]) if (a[k] !== undefined) d.asset[k] = a[k]; if (a.extra) d.asset.extra = clone(a.extra);
   return d;
 }
 function openAccModal(id, parentId, copyId) {
@@ -1199,6 +1211,7 @@ function openAccModal(id, parentId, copyId) {
           const life = num(a.lifeY) * 12 + num(a.lifeM); if (life > 0 && (!c.accDep || !c.expGeneral || !c.expOperating)) fail("حسابات الإهلاك غير مكتملة في هذه الفئة. أكملها من شاشة فئات الأصول");
           if (!bookedDep(id || "")) a.ccHist = [{ from: "0000-01-01", cc: a.cc }];
         } else d.asset = {};
+        if (d.asset) { delete d.asset._emp; if (d.asset.extra) { for (const k of Object.keys(d.asset.extra)) { d.asset.extra[k] = String(d.asset.extra[k] ?? "").trim(); if (!d.asset.extra[k]) delete d.asset.extra[k]; } } }
         if (showFixed({ ...d, id })) delete d.showIn; else { d.showIn = Object.keys(SHOWK).filter(k => d["show_" + k]); d.showV = 3; }
         d.ccLink = !!d.ccLink; d.taxable = !!d.taxable;
       } else { d.kind = ""; d.fields = {}; d.asset = {}; delete d.showIn; delete d.ccLink; delete d.taxable; }
@@ -1433,11 +1446,15 @@ function openCat(id) {
       <label class="fld s2"><span>مصروف الإهلاك لمراكز التكلفة التشغيلية – المستوى الرابع <i>*</i></span><select data-scope="md" data-bind="d.expOperating">${accOptions(d.expOperating, l4exp("operating"))}</select></label>` : ""}</div>
       ${d.depreciable ? `<div class="info">قيد الإهلاك: من ح/ مصروف الإهلاك (مدين) إلى ح/ مجمع الإهلاك (دائن). يُستخدم حساب المجمع الموجود تحت المستوى الثالث المختار إن وُجد، وإلا يُنشأ حساب جديد باسم "مجمع إهلاك ${esc(d.name || "الفئة")}". ولا تظهر حسابات المجمع ومصروف الإهلاك إلا في شاشة قيد الأصول.</div>` : ""}
       <h3>التصنيفات داخل الفئة</h3><div class="chips" style="margin-bottom:8px">${(d.subs || []).map((s, i) => `<span class="chip">${esc(s)}<button data-act="subDel" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="muted">لا يوجد</span>'}</div>
-      <div class="bar"><label class="fld" style="flex:1"><span>تصنيف جديد</span><input data-scope="md" data-bind="newSub" value="${esc(this.newSub)}"></label><button class="btn" data-act="subAdd">إضافة</button></div>`; },
+      <div class="bar"><label class="fld" style="flex:1"><span>تصنيف جديد</span><input data-scope="md" data-bind="newSub" value="${esc(this.newSub)}"></label><button class="btn" data-act="subAdd">إضافة</button></div>
+      <h3>البيانات الإضافية لأصول هذه الفئة</h3><div class="muted" style="margin:-4px 0 8px;font-size:.88em">حقول تظهر في شاشة تكويد كل أصل من هذه الفئة، مثل مواصفات أجهزة الحاسب.</div>
+      <div class="chips" style="margin-bottom:8px">${(d.xf || []).map((s, i) => `<span class="chip">${esc(s)}<button data-act="xfDel" data-i="${i}" aria-label="حذف">×</button></span>`).join("") || '<span class="muted">لا يوجد</span>'}</div>
+      <div class="bar"><label class="fld" style="flex:1"><span>حقل جديد</span><input data-scope="md" data-bind="newXf" value="${esc(this.newXf || "")}" placeholder="مثل: نوع الشاشة"></label><button class="btn" data-act="xfAdd">إضافة</button><button class="btn" data-act="xfTpl" data-t="pc">قالب أجهزة الحاسب</button><button class="btn" data-act="xfTpl" data-t="car">قالب السيارات</button></div>`; },
     async save() {
       const d = this.d; d.name = (d.name || "").trim(); if (!d.name) fail("أدخل اسم الفئة"); if (!d.assetGroup) fail("اختر حساب الأصول");
       if (S.col.assetCats.some(c => c.id !== id && c.name.trim() === d.name)) fail("توجد فئة بالاسم نفسه");
       if (this.newSub?.trim()) d.subs.push(this.newSub.trim());
+      d.xf = (d.xf || []).map(x => x.replace(/\./g, " ").trim()).filter(Boolean); if (this.newXf?.trim() && !d.xf.includes(this.newXf.replace(/\./g, " ").trim())) d.xf.push(this.newXf.replace(/\./g, " ").trim());
       if (d.depreciable) {
         if (d.lifeY === "" || d.lifeY == null || num(d.lifeY) * 12 + num(d.lifeM) <= 0) fail("أدخل العمر الافتراضي");
         if (!d.accDepGroup) fail("اختر حساب مجمع الإهلاك"); if (d.accDepGroup === d.assetGroup) fail("لا يجوز أن يكون حساب مجمع الإهلاك هو حساب الأصول نفسه");
@@ -1451,6 +1468,10 @@ function openCat(id) {
 HOOK.catDep = (el, m) => { m.d.depreciable = m.d.depreciable === "true" || m.d.depreciable === true; };
 ACT.subAdd = () => { const m = S.md; const v = (m.newSub || "").trim(); if (v && !m.d.subs.includes(v)) m.d.subs.push(v); m.newSub = ""; renderModal(); };
 ACT.subDel = el => { S.md.d.subs.splice(+el.dataset.i, 1); renderModal(); };
+const XF_TPL = { pc: ["نوع الجهاز", "الماركة والموديل", "المعالج", "الذاكرة (RAM)", "سعة التخزين", "نوع الشاشة", "حجم الشاشة", "نظام التشغيل"], car: ["الماركة والموديل", "سنة الصنع", "رقم اللوحة", "رقم الشاسيه", "اللون", "تاريخ انتهاء الترخيص"] };
+ACT.xfAdd = () => { const m = S.md; const v = (m.newXf || "").replace(/\./g, " ").trim(); m.d.xf ||= []; if (v && !m.d.xf.includes(v)) m.d.xf.push(v); m.newXf = ""; renderModal(); };
+ACT.xfDel = el => { S.md.d.xf.splice(+el.dataset.i, 1); renderModal(); };
+ACT.xfTpl = el => { const m = S.md; m.d.xf ||= []; for (const v of XF_TPL[el.dataset.t] || []) if (!m.d.xf.includes(v)) m.d.xf.push(v); renderModal(); };
 
 /* ================= JOURNAL TYPES ================= */
 /* ================= CHEQUE BOOKS ================= */
@@ -2663,15 +2684,20 @@ function lastDepDate(a) { let d = ""; for (const x of S.idx.ledger) if (x.asset 
 V.assetReg = {
   perm: "assets", perm2: "reports",
   render() {
-    const f = (S.f.assetReg ||= { from: yearStart(todayStr()), to: todayStr(), st: "active", cat: "" });
-    const list = assetsList().filter(a => (f.st === "all" || (f.st === "active" ? !a.asset?.closed : a.asset?.closed)) && (!f.cat || a.asset?.cat === f.cat));
+    const f = (S.f.assetReg ||= { from: yearStart(todayStr()), to: todayStr(), st: "active", cat: "", sub: "", owner: "", q: "" });
+    const ownKey = a => (a.asset?.ownerEmp || a.asset?.owner || "").trim();
+    const owners = [...new Map(assetsList().filter(ownKey).map(a => [ownKey(a), (a.asset.owner || "") + (a.asset.ownerEmp ? " — " + a.asset.ownerEmp : "")])).entries()].sort((x, y) => x[1].localeCompare(y[1], "ar"));
+    const subs = [...new Set((f.cat ? catOf(f.cat)?.subs || [] : S.col.assetCats.flatMap(c => c.subs || [])).concat(assetsList().filter(a => !f.cat || a.asset?.cat === f.cat).map(a => a.asset?.sub).filter(Boolean)))];
+    const q = (f.q || "").trim().toLowerCase();
+    const list = assetsList().filter(a => (f.st === "all" || (f.st === "active" ? !a.asset?.closed : a.asset?.closed)) && (!f.cat || a.asset?.cat === f.cat) && (!f.sub || a.asset?.sub === f.sub) && (!f.owner || ownKey(a) === f.owner)
+      && (!q || [a.code, a.name, a.asset?.tag, a.asset?.serial, a.asset?.owner, a.asset?.ownerEmp, a.asset?.location, a.asset?.specs, ...Object.values(a.asset?.extra || {})].some(x => String(x || "").toLowerCase().includes(q))));
     const T = { opC: 0, add: 0, disp: 0, clC: 0, opA: 0, dep: 0, red: 0, clA: 0, nbv: 0 };
     const rows = list.map(a => {
       let opC = 0, add = 0, disp = 0; for (const x of S.idx.byAcc.get(a.id) || []) { if (x.date < f.from) opC += x.dr - x.cr; else if (x.date <= f.to) { add += x.dr; disp += x.cr; } }
       const clC = r2(opC + add - disp); const ad = adMoves(a, f.from, f.to); const nbv = r2(clC - ad.close);
       const acq = acquisitions(a); const cc = ccOf(ccAt(a, f.to)); const cat = catOf(a.asset?.cat);
       Object.entries({ opC, add, disp, clC, opA: ad.op, dep: ad.dep, red: ad.red, clA: ad.close, nbv }).forEach(([k, v]) => (T[k] += v));
-      return `<tr><td><span class="code">${esc(a.code)}</span><br>${esc(a.name)}${a.asset?.tag ? ` <span class="pill">${esc(a.asset.tag)}</span>` : ""}</td><td>${esc(cat?.name || "")}<br><span class="muted">${esc(a.asset?.sub || "")}</span></td><td>${esc(cc?.name || "—")}</td><td class="n">${esc(acq[0]?.date || "—")}</td><td>${lifeM(a) ? num(a.asset.lifeY) + " سنة" + (num(a.asset.lifeM) ? " و" + num(a.asset.lifeM) + " شهر" : "") : "بدون إهلاك"}</td>
+      return `<tr><td><span class="code">${esc(a.code)}</span><br>${esc(a.name)}${a.asset?.tag ? ` <span class="pill">${esc(a.asset.tag)}</span>` : ""}${a.asset?.owner || a.asset?.ownerEmp ? `<br><small class="muted">المسؤول: ${esc(a.asset.owner || "")}${a.asset.ownerEmp ? " (" + esc(a.asset.ownerEmp) + ")" : ""}</small>` : ""}<div style="margin-top:5px"><button class="btn sm" data-act="assetInfo" data-id="${a.id}">${ico("doc")}البيانات</button></div></td><td>${esc(cat?.name || "")}<br><span class="muted">${esc(a.asset?.sub || "")}</span></td><td>${esc(cc?.name || "—")}</td><td class="n">${esc(acq[0]?.date || "—")}</td><td>${lifeM(a) ? num(a.asset.lifeY) + " سنة" + (num(a.asset.lifeM) ? " و" + num(a.asset.lifeM) + " شهر" : "") : "بدون إهلاك"}</td>
         <td class="n">${fmtS(opC)}</td><td class="n">${fmtS(add)}</td><td class="n">${fmtS(disp)}</td><td class="n">${fmtS(clC)}</td><td class="n">${fmtS(ad.op)}</td><td class="n">${fmtS(ad.dep)}</td><td class="n">${fmtS(ad.red)}</td><td class="n">${fmtS(ad.close)}</td><td class="n"><b>${fmtS(nbv)}</b></td>
         <td>${a.asset?.closed ? '<span class="pill bad">مقفل</span>' : nbv === 1 && clC > 0 ? '<span class="pill acc">مُهلك بالكامل</span>' : '<span class="pill ok">نشط</span>'}</td>
         <td><div class="acts">${can("master") ? `<button class="btn sm" data-act="accEdit" data-id="${a.id}">تعديل</button>` : ""}${can("assets") && !a.asset?.closed ? `<button class="btn sm" data-act="ccChange" data-id="${a.id}">تغيير مركز التكلفة</button><button class="btn sm" data-act="assetClose" data-id="${a.id}">إقفال</button>` : ""}</div></td></tr>`;
@@ -2679,12 +2705,32 @@ V.assetReg = {
     return `<div class="card"><div class="bar">
       <label class="fld"><span>من</span><input type="date" data-scope="f" data-bind="from" data-re value="${esc(f.from)}"></label><label class="fld"><span>إلى</span><input type="date" data-scope="f" data-bind="to" data-re value="${esc(f.to)}"></label>
       <label class="fld"><span>الحالة</span><select data-scope="f" data-bind="st" data-re>${opt([["active", "نشط"], ["closed", "مقفل"], ["all", "الكل"]], f.st)}</select></label>
-      <label class="fld"><span>الفئة</span><select data-scope="f" data-bind="cat" data-re>${opt(S.col.assetCats.map(c => [c.id, c.name]), f.cat, "الكل")}</select></label>
-      ${repTools()}<div class="sp"></div><div class="muted" style="max-width:420px">يُضاف الأصل حساباً من المستوى الرابع تحت حساب الفئة في الشجرة، ويُسجَّل الاقتناء بسند صرف أو قيد أصول على هذا الحساب.</div></div>
+      <label class="fld"><span>الفئة</span><select data-scope="f" data-bind="cat" data-re="assetRegCat">${opt(S.col.assetCats.map(c => [c.id, c.name]), f.cat, "الكل")}</select></label>
+      <label class="fld"><span>التصنيف داخل الفئة</span><select data-scope="f" data-bind="sub" data-re>${opt(subs.map(x => [x, x]), f.sub, "الكل")}</select></label>
+      <label class="fld" style="min-width:200px"><span>الشخص المسؤول</span><select data-scope="f" data-bind="owner" data-re>${opt(owners, f.owner, "الكل")}</select></label>
+      <label class="fld" style="min-width:200px"><span>بحث</span><input data-scope="f" data-bind="q" data-re value="${esc(f.q || "")}" placeholder="الكود، الاسم، الرقم التسلسلي، المواصفات…"></label>
+      ${clearBtn()}${repTools()}<div class="sp"></div><div class="muted" style="max-width:420px">يُضاف الأصل حساباً من المستوى الرابع تحت حساب الفئة في الشجرة، ويُسجَّل الاقتناء بسند صرف أو قيد أصول على هذا الحساب.</div></div>
     ${rows.length ? `<div class="tbl-wrap"><table><thead><tr><th>الأصل</th><th>الفئة</th><th>مركز التكلفة</th><th>تاريخ الاستحواذ</th><th>العمر</th><th class="n">التكلفة أول المدة</th><th class="n">إضافات</th><th class="n">استبعادات</th><th class="n">التكلفة آخر المدة</th><th class="n">مجمع أول المدة</th><th class="n">إهلاك الفترة</th><th class="n">استبعاد من المجمع</th><th class="n">مجمع آخر المدة</th><th class="n">صافي القيمة</th><th>الحالة</th><th></th></tr></thead><tbody>${rows.join("")}
     <tr class="tot"><td colspan="5">الإجمالي</td>${["opC", "add", "disp", "clC", "opA", "dep", "red", "clA", "nbv"].map(k => `<td class="n">${fmtS(T[k])}</td>`).join("")}<td colspan="2"></td></tr></tbody></table></div>` : `<div class="empty">لا توجد أصول.</div>`}</div>`;
   }
 };
+HOOK.assetRegCat = (el, f) => { f.sub = ""; };
+/* asset card: all coded data, extra fields and current values */
+function assetCardHtml(a) {
+  const x = a.asset || {}; const cat = catOf(x.cat); const t = todayStr();
+  const cost = sumBy((S.idx.byAcc.get(a.id) || []).filter(y => y.date <= t), y => y.dr - y.cr); const ad = adMoves(a, "0000-01-01", t); const acq = acquisitions(a);
+  const row = (l, v) => (v || v === 0 ? `<div class="ai-r"><span>${esc(l)}</span><b>${typeof v === "string" ? esc(v) : v}</b></div>` : "");
+  const extra = Object.entries(x.extra || {}); const order = cat?.xf || [];
+  extra.sort((p, q) => (order.indexOf(p[0]) + 1 || 999) - (order.indexOf(q[0]) + 1 || 999));
+  return `<div class="ai-grid"><div class="ai-sec"><h3>بيانات الأصل</h3>${row("الكود", a.code)}${row("الاسم", a.name)}${row("الفئة", cat?.name || "")}${row("التصنيف داخل الفئة", x.sub || "")}${row("كود الأصل", x.tag || "")}${row("الرقم التسلسلي", x.serial || "")}${row("الموقع", x.location || "")}${row("مركز التكلفة", ccName(ccAt(a, t)))}</div>
+    <div class="ai-sec"><h3>المسؤول عن الأصل</h3>${row("الاسم", x.owner || "—")}${row("الرقم الوظيفي", x.ownerEmp || "—")}
+      <h3 style="margin-top:12px">القيم حتى ${esc(t)}</h3>${row("تاريخ الاستحواذ", acq[0]?.date || "—")}${row("العمر الإنتاجي", lifeM(a) ? num(x.lifeY) + " سنة" + (num(x.lifeM) ? " و" + num(x.lifeM) + " شهر" : "") : "بدون إهلاك")}${row("التكلفة", fmt(cost))}${row("مجمع الإهلاك", fmt(ad.close))}${row("صافي القيمة الدفترية", fmt(r2(cost - ad.close)))}</div>
+    <div class="ai-sec wide"><h3>البيانات الإضافية</h3>${extra.length ? `<div class="ai-x">${extra.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>` : '<div class="muted">لا توجد بيانات إضافية مسجلة.</div>'}${x.specs ? `<h3 style="margin-top:12px">مواصفات وملاحظات أخرى</h3><div style="white-space:pre-wrap">${esc(x.specs)}</div>` : ""}</div></div>`;
+}
+ACT.assetInfo = el => { const a = acc(el.dataset.id); if (!a) return;
+  openModal({ title: `بيانات الأصل – ${a.code} ${a.name}`, noSave: true, wide: true, body: () => assetCardHtml(acc(a.id)),
+    extra: `<button class="btn" data-act="assetCardPrint" data-id="${a.id}">${ico("print")}طباعة بطاقة الأصل</button>${can("master") ? `<button class="btn" data-act="accEdit" data-id="${a.id}">تعديل</button>` : ""}` }); };
+ACT.assetCardPrint = el => { const a = acc(el.dataset.id); printDoc(docWrap("بطاقة أصل " + a.code, `${docHead("التاريخ", todayStr())}<div class="ttl"><h1>بطاقة أصل ثابت</h1></div>${assetCardHtml(a)}`).replace("</style>", ".ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ai-sec{border:1px solid #cfcab9;border-radius:8px;padding:8px 12px}.ai-sec.wide{grid-column:1/-1}.ai-sec h3{margin:0 0 6px;font-size:13px}.ai-r{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dotted #ddd;font-size:12px}.ai-r span,.ai-x span{color:#666}.ai-x{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ai-x>div{background:#faf8f2;border-radius:6px;padding:5px 8px;font-size:12px}.ai-x span{display:block;font-size:10px}</style>")); };
 ACT.ccChange = el => {
   const a = acc(el.dataset.id); const last = lastDepDate(a);
   if (!depBookedUpto(a)) return openAccModal(a.id);
