@@ -422,7 +422,8 @@ const ICON = {
   alert: '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.01"/>',
   tax: '<path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M9.5 14.5l5-5M10 10h.01M14 14h.01"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-  lease: '<path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-7h6v7M9 10h6"/>'
+  lease: '<path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-7h6v7M9 10h6"/>',
+  doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>'
 };
 const ico = k => `<svg class="ico${k === "chev" ? " chev" : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 
@@ -578,6 +579,9 @@ const baOf = id => S.col.bankAccounts.find(b => b.id === id);
 const bankOf = id => S.col.banks.find(b => b.id === id);
 const jtOf = id => S.col.journalTypes.find(j => j.id === id);
 const catOf = id => S.col.assetCats.find(c => c.id === id);
+/* supplier of a fixed asset: chosen on the asset, otherwise taken from the first purchase invoice (PI) that capitalised it */
+function assetInv(id) { let b = null; for (const x of S.idx.byAcc.get(id) || []) if (x.e.kind === "PI" && x.dr > 0 && x.e.src?.supplier && (!b || x.date < b.date)) b = x; return b ? { supplier: b.e.src.supplier, invNo: b.e.src.invNo || "", invDate: b.e.src.invDate || b.date, no: b.e.no } : null; }
+const assetSup = a => (a?.asset?.supplier) || (a?.id ? assetInv(a.id)?.supplier : "") || "";
 const baLabel = ba => (ba ? `${bankOf(ba.bankId)?.name || ""} – ${ba.name} (${ba.currency})` : "—");
 function sumLines(ids, from, to, cc) {
   let opDr = 0, opCr = 0, dr = 0, cr = 0;
@@ -1150,6 +1154,8 @@ function accForm(m) {
     ${cat && cat.depreciable === false ? `<label class="fld"><span>الإهلاك</span><input disabled value="بدون إهلاك (وفق الفئة)"></label>` : `<label class="fld"><span>العمر الإنتاجي (سنوات) <i>*</i></span><input type="number" min="0" data-scope="md" data-bind="d.asset.lifeY" value="${esc(d.asset.lifeY)}" ${booked ? "disabled" : ""}></label>
     <label class="fld"><span>+ أشهر</span><input type="number" min="0" max="11" data-scope="md" data-bind="d.asset.lifeM" value="${esc(d.asset.lifeM)}" ${booked ? "disabled" : ""}></label>
     <label class="fld"><span>طريقة الإهلاك</span><select disabled><option>القسط الثابت</option></select></label>`}
+    ${(() => { const inv = m.id ? assetInv(m.id) : null; if (inv && !d.asset.supplier && !d.asset._supClr) d.asset.supplier = inv.supplier;
+      return `<div class="fld s2"><span>المورد</span><div style="display:flex;gap:6px;align-items:center"><div style="flex:1">${picker("asSup", "d.asset.supplier", d.asset.supplier, "supplier", "ابحث باسم المورد أو كوده أو رقمه الضريبي…", "md")}</div>${d.asset.supplier ? `<button type="button" class="btn sm ghost" data-act="asSupClr" title="إلغاء اختيار المورد">✕</button>` : ""}</div>${inv ? `<small class="muted">من فاتورة المشتريات ${esc(inv.no || "")}${inv.invNo ? " – فاتورة المورد رقم " + esc(inv.invNo) : ""} بتاريخ ${esc(inv.invDate)}${d.asset.supplier && d.asset.supplier !== inv.supplier ? ` <b style="color:var(--bad,#b33)">(يختلف عن مورد الفاتورة: ${esc(acc(inv.supplier)?.name || "")})</b>` : ""}</small>` : `<small class="muted">يُملأ تلقائياً من فاتورة المشتريات عند تسجيل الأصل عليها</small>`}</div>`; })()}
     <label class="fld s2"><span>مركز التكلفة <i>*</i></span><select data-scope="md" data-bind="d.asset.cc" ${booked ? "disabled" : ""}>${ccOptions(d.asset.cc, null, "— اختر —")}</select></label>
     <label class="fld s2"><span>اختيار المسؤول من الموظفين</span><select data-scope="md" data-bind="d.asset._emp" data-re="assetEmp">${opt(S.idx.accs.filter(a => a.kind === "employee" && isLeaf(a)).map(a => [a.id, a.name + (a.fields?.empNo ? " — " + a.fields.empNo : "")]), "", "— اختر موظفاً لتعبئة الاسم والرقم الوظيفي —")}</select></label>
     <label class="fld"><span>المسؤول عن الأصل</span><input data-scope="md" data-bind="d.asset.owner" value="${esc(d.asset.owner || "")}"></label>
@@ -1163,6 +1169,7 @@ function accForm(m) {
     ${booked ? `<div class="info">سُجِّل على هذا الأصل إهلاك بقيمة ${fmt(booked)}، لذا أصبحت الفئة والعمر ومركز التكلفة غير قابلة للتعديل. لتغيير مركز التكلفة استخدم "تغيير مركز التكلفة" من سجل الأصول.</div>` : ""}` : ""}`;
 }
 HOOK.assetEmp = (el, m) => { const e = acc(m.d.asset._emp); if (e) { m.d.asset.owner = e.name; m.d.asset.ownerEmp = e.fields?.empNo || ""; if (!m.d.asset.cc && ccOf(e.fields?.dept)) m.d.asset.cc = e.fields.dept; } m.d.asset._emp = ""; };
+ACT.asSupClr = () => { const m = scopeObj("md"); if (!m?.d?.asset) return; m.d.asset.supplier = ""; m.d.asset._supClr = true; renderModal(); };
 HOOK.assetCat = (el, m) => { const c = catOf(m.d.asset.cat); if (c && !m.id) { m.d.asset.lifeY = String(c.depreciable === false ? 0 : num(c.lifeY)); m.d.asset.lifeM = String(c.depreciable === false ? 0 : num(c.lifeM)); } };
 HOOK.accKind = (el, m) => { const d = m.d; if (!d._showTouched) { const l = showDef({ kind: d.kind }); for (const k of Object.keys(SHOWK)) d["show_" + k] = l.includes(k); } };
 /* copy keeps the account's setup (type, statement line, flags, asset category…) but not its identity data */
@@ -1211,7 +1218,7 @@ function openAccModal(id, parentId, copyId) {
           const life = num(a.lifeY) * 12 + num(a.lifeM); if (life > 0 && (!c.accDep || !c.expGeneral || !c.expOperating)) fail("حسابات الإهلاك غير مكتملة في هذه الفئة. أكملها من شاشة فئات الأصول");
           if (!bookedDep(id || "")) a.ccHist = [{ from: "0000-01-01", cc: a.cc }];
         } else d.asset = {};
-        if (d.asset) { delete d.asset._emp; if (d.asset.extra) { for (const k of Object.keys(d.asset.extra)) { d.asset.extra[k] = String(d.asset.extra[k] ?? "").trim(); if (!d.asset.extra[k]) delete d.asset.extra[k]; } } }
+        if (d.asset) { delete d.asset._emp; delete d.asset._supClr; if (!d.asset.supplier) delete d.asset.supplier;if (d.asset.extra) { for (const k of Object.keys(d.asset.extra)) { d.asset.extra[k] = String(d.asset.extra[k] ?? "").trim(); if (!d.asset.extra[k]) delete d.asset.extra[k]; } } }
         if (showFixed({ ...d, id })) delete d.showIn; else { d.showIn = Object.keys(SHOWK).filter(k => d["show_" + k]); d.showV = 3; }
         d.ccLink = !!d.ccLink; d.taxable = !!d.taxable;
       } else { d.kind = ""; d.fields = {}; d.asset = {}; delete d.showIn; delete d.ccLink; delete d.taxable; }
@@ -2685,20 +2692,21 @@ function lastDepDate(a) { let d = ""; for (const x of S.idx.ledger) if (x.asset 
 V.assetReg = {
   perm: "assets", perm2: "reports",
   render() {
-    const f = (S.f.assetReg ||= { from: yearStart(todayStr()), to: todayStr(), st: "active", cat: "", sub: "", owner: "", q: "" });
+    const f = (S.f.assetReg ||= { from: yearStart(todayStr()), to: todayStr(), st: "active", cat: "", sub: "", owner: "", sup: "", q: "" });
+    const sups = [...new Set(assetsList().map(assetSup).filter(Boolean))].map(id => [id, acc(id)?.name || id]).sort((x, y) => x[1].localeCompare(y[1], "ar"));
     const ownKey = a => (a.asset?.ownerEmp || a.asset?.owner || "").trim();
     const owners = [...new Map(assetsList().filter(ownKey).map(a => [ownKey(a), (a.asset.owner || "") + (a.asset.ownerEmp ? " — " + a.asset.ownerEmp : "")])).entries()].sort((x, y) => x[1].localeCompare(y[1], "ar"));
     const subs = [...new Set((f.cat ? catOf(f.cat)?.subs || [] : S.col.assetCats.flatMap(c => c.subs || [])).concat(assetsList().filter(a => !f.cat || a.asset?.cat === f.cat).map(a => a.asset?.sub).filter(Boolean)))];
     const q = (f.q || "").trim().toLowerCase();
-    const list = assetsList().filter(a => (f.st === "all" || (f.st === "active" ? !a.asset?.closed : a.asset?.closed)) && (!f.cat || a.asset?.cat === f.cat) && (!f.sub || a.asset?.sub === f.sub) && (!f.owner || ownKey(a) === f.owner)
-      && (!q || [a.code, a.name, a.asset?.tag, a.asset?.serial, a.asset?.owner, a.asset?.ownerEmp, a.asset?.location, a.asset?.specs, ...Object.values(a.asset?.extra || {})].some(x => String(x || "").toLowerCase().includes(q))));
+    const list = assetsList().filter(a => (f.st === "all" || (f.st === "active" ? !a.asset?.closed : a.asset?.closed)) && (!f.cat || a.asset?.cat === f.cat) && (!f.sub || a.asset?.sub === f.sub) && (!f.owner || ownKey(a) === f.owner) && (!f.sup || assetSup(a) === f.sup)
+      && (!q || [a.code, a.name, a.asset?.tag, a.asset?.serial, a.asset?.owner, a.asset?.ownerEmp, a.asset?.location, a.asset?.specs, acc(assetSup(a))?.name, ...Object.values(a.asset?.extra || {})].some(x => String(x || "").toLowerCase().includes(q))));
     const T = { opC: 0, add: 0, disp: 0, clC: 0, opA: 0, dep: 0, red: 0, clA: 0, nbv: 0 };
     const rows = list.map(a => {
       let opC = 0, add = 0, disp = 0; for (const x of S.idx.byAcc.get(a.id) || []) { if (x.date < f.from) opC += x.dr - x.cr; else if (x.date <= f.to) { add += x.dr; disp += x.cr; } }
       const clC = r2(opC + add - disp); const ad = adMoves(a, f.from, f.to); const nbv = r2(clC - ad.close);
       const acq = acquisitions(a); const cc = ccOf(ccAt(a, f.to)); const cat = catOf(a.asset?.cat);
       Object.entries({ opC, add, disp, clC, opA: ad.op, dep: ad.dep, red: ad.red, clA: ad.close, nbv }).forEach(([k, v]) => (T[k] += v));
-      return `<tr><td><span class="code">${esc(a.code)}</span><br>${esc(a.name)}${a.asset?.tag ? ` <span class="pill">${esc(a.asset.tag)}</span>` : ""}${a.asset?.owner || a.asset?.ownerEmp ? `<br><small class="muted">المسؤول: ${esc(a.asset.owner || "")}${a.asset.ownerEmp ? " (" + esc(a.asset.ownerEmp) + ")" : ""}</small>` : ""}<div style="margin-top:5px"><button class="btn sm" data-act="assetInfo" data-id="${a.id}">${ico("doc")}البيانات</button></div></td><td>${esc(cat?.name || "")}<br><span class="muted">${esc(a.asset?.sub || "")}</span></td><td>${esc(cc?.name || "—")}</td><td class="n">${esc(acq[0]?.date || "—")}</td><td>${lifeM(a) ? num(a.asset.lifeY) + " سنة" + (num(a.asset.lifeM) ? " و" + num(a.asset.lifeM) + " شهر" : "") : "بدون إهلاك"}</td>
+      return `<tr><td><span class="code">${esc(a.code)}</span><br>${esc(a.name)}${a.asset?.tag ? ` <span class="pill">${esc(a.asset.tag)}</span>` : ""}${a.asset?.owner || a.asset?.ownerEmp ? `<br><small class="muted">المسؤول: ${esc(a.asset.owner || "")}${a.asset.ownerEmp ? " (" + esc(a.asset.ownerEmp) + ")" : ""}</small>` : ""}${assetSup(a) ? `<br><small class="muted">المورد: ${esc(acc(assetSup(a))?.name || "")}</small>` : ""}<div style="margin-top:5px"><button class="btn sm" data-act="assetInfo" data-id="${a.id}">${ico("doc")}البيانات</button></div></td><td>${esc(cat?.name || "")}<br><span class="muted">${esc(a.asset?.sub || "")}</span></td><td>${esc(cc?.name || "—")}</td><td class="n">${esc(acq[0]?.date || "—")}</td><td>${lifeM(a) ? num(a.asset.lifeY) + " سنة" + (num(a.asset.lifeM) ? " و" + num(a.asset.lifeM) + " شهر" : "") : "بدون إهلاك"}</td>
         <td class="n">${fmtS(opC)}</td><td class="n">${fmtS(add)}</td><td class="n">${fmtS(disp)}</td><td class="n">${fmtS(clC)}</td><td class="n">${fmtS(ad.op)}</td><td class="n">${fmtS(ad.dep)}</td><td class="n">${fmtS(ad.red)}</td><td class="n">${fmtS(ad.close)}</td><td class="n"><b>${fmtS(nbv)}</b></td>
         <td>${a.asset?.closed ? '<span class="pill bad">مقفل</span>' : nbv === 1 && clC > 0 ? '<span class="pill acc">مُهلك بالكامل</span>' : '<span class="pill ok">نشط</span>'}</td>
         <td><div class="acts">${can("master") ? `<button class="btn sm" data-act="accEdit" data-id="${a.id}">تعديل</button>` : ""}${can("assets") && !a.asset?.closed ? `<button class="btn sm" data-act="ccChange" data-id="${a.id}">تغيير مركز التكلفة</button><button class="btn sm" data-act="assetClose" data-id="${a.id}">إقفال</button>` : ""}</div></td></tr>`;
@@ -2709,6 +2717,7 @@ V.assetReg = {
       <label class="fld"><span>الفئة</span><select data-scope="f" data-bind="cat" data-re="assetRegCat">${opt(S.col.assetCats.map(c => [c.id, c.name]), f.cat, "الكل")}</select></label>
       <label class="fld"><span>التصنيف داخل الفئة</span><select data-scope="f" data-bind="sub" data-re>${opt(subs.map(x => [x, x]), f.sub, "الكل")}</select></label>
       <label class="fld" style="min-width:200px"><span>الشخص المسؤول</span><select data-scope="f" data-bind="owner" data-re>${opt(owners, f.owner, "الكل")}</select></label>
+      <label class="fld" style="min-width:200px"><span>المورد</span><select data-scope="f" data-bind="sup" data-re>${opt(sups, f.sup, "الكل")}</select></label>
       <label class="fld" style="min-width:200px"><span>بحث</span><input data-scope="f" data-bind="q" data-re value="${esc(f.q || "")}" placeholder="الكود، الاسم، الرقم التسلسلي، المواصفات…"></label>
       ${clearBtn()}${repTools()}<div class="sp"></div><div class="muted" style="max-width:420px">يُضاف الأصل حساباً من المستوى الرابع تحت حساب الفئة في الشجرة، ويُسجَّل الاقتناء بسند صرف أو قيد أصول على هذا الحساب.</div></div>
     ${rows.length ? `<div class="tbl-wrap"><table><thead><tr><th>الأصل</th><th>الفئة</th><th>مركز التكلفة</th><th>تاريخ الاستحواذ</th><th>العمر</th><th class="n">التكلفة أول المدة</th><th class="n">إضافات</th><th class="n">استبعادات</th><th class="n">التكلفة آخر المدة</th><th class="n">مجمع أول المدة</th><th class="n">إهلاك الفترة</th><th class="n">استبعاد من المجمع</th><th class="n">مجمع آخر المدة</th><th class="n">صافي القيمة</th><th>الحالة</th><th></th></tr></thead><tbody>${rows.join("")}
@@ -2723,7 +2732,7 @@ function assetCardHtml(a) {
   const row = (l, v) => (v || v === 0 ? `<div class="ai-r"><span>${esc(l)}</span><b>${typeof v === "string" ? esc(v) : v}</b></div>` : "");
   const extra = Object.entries(x.extra || {}); const order = cat?.xf || [];
   extra.sort((p, q) => (order.indexOf(p[0]) + 1 || 999) - (order.indexOf(q[0]) + 1 || 999));
-  return `<div class="ai-grid"><div class="ai-sec"><h3>بيانات الأصل</h3>${row("الكود", a.code)}${row("الاسم", a.name)}${row("الفئة", cat?.name || "")}${row("التصنيف داخل الفئة", x.sub || "")}${row("كود الأصل", x.tag || "")}${row("الرقم التسلسلي", x.serial || "")}${row("الموقع", x.location || "")}${row("مركز التكلفة", ccName(ccAt(a, t)))}</div>
+  return `<div class="ai-grid"><div class="ai-sec"><h3>بيانات الأصل</h3>${row("الكود", a.code)}${row("الاسم", a.name)}${row("الفئة", cat?.name || "")}${row("التصنيف داخل الفئة", x.sub || "")}${row("كود الأصل", x.tag || "")}${row("الرقم التسلسلي", x.serial || "")}${row("الموقع", x.location || "")}${row("مركز التكلفة", ccName(ccAt(a, t)))}${(() => { const sp = acc(assetSup(a)); const inv = assetInv(a.id); return row("المورد", sp ? sp.name + (sp.fields?.taxNo ? " – ض " + sp.fields.taxNo : "") : "") + row("فاتورة الشراء", inv ? (inv.invNo || inv.no) + " بتاريخ " + inv.invDate : ""); })()}</div>
     <div class="ai-sec"><h3>المسؤول عن الأصل</h3>${row("الاسم", x.owner || "—")}${row("الرقم الوظيفي", x.ownerEmp || "—")}
       <h3 style="margin-top:12px">القيم حتى ${esc(t)}</h3>${row("تاريخ الاستحواذ", acq[0]?.date || "—")}${row("العمر الإنتاجي", lifeM(a) ? num(x.lifeY) + " سنة" + (num(x.lifeM) ? " و" + num(x.lifeM) + " شهر" : "") : "بدون إهلاك")}${row("التكلفة", fmt(cost))}${row("مجمع الإهلاك", fmt(ad.close))}${row("صافي القيمة الدفترية", fmt(r2(cost - ad.close)))}</div>
     <div class="ai-sec wide"><h3>البيانات الإضافية</h3>${extra.length ? `<div class="ai-x">${extra.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>` : '<div class="muted">لا توجد بيانات إضافية مسجلة.</div>'}${x.specs ? `<h3 style="margin-top:12px">مواصفات وملاحظات أخرى</h3><div style="white-space:pre-wrap">${esc(x.specs)}</div>` : ""}</div></div>`;
