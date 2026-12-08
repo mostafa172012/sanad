@@ -340,6 +340,10 @@ tr:hover .ed-dsc,.ed-dsc:focus-visible{opacity:1;border-color:var(--line2);backg
 .kvline{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.92em}.kvline span{color:var(--muted);min-width:70px}
 @media (hover:none){.ed-dsc{opacity:.7}}
 @media print{.ed-dsc{display:none}}
+.chg-row{border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:10px;background:var(--surface2)}
+.chg-h{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}.chg-h .sp{flex:1}.chg-h .muted{font-size:.85em}
+.chg-row .lf-calc{margin-top:8px}
+.lk-chg{font-size:.82em;color:var(--ink2);background:var(--acc-soft);border-radius:4px;padding:4px 10px;margin:0 0 8px}
 /* ---------- dashboard ---------- */
 .dhead{display:flex;align-items:center;gap:16px;padding:4px 2px 18px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .dhead img{height:44px;width:auto;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
@@ -3265,37 +3269,49 @@ const FREQ = { 1: "شهري", 3: "ربع سنوي", 6: "نصف سنوي", 12: "�
 const ymName = ym => MONTHS_AR[+ym.slice(5, 7) - 1] + " " + ym.slice(0, 4);
 const leaseOf = id => S.col.leases.find(l => l.id === id);
 const daysTo = d => dayN(d) - dayN(todayStr());
+const taxTxt = (b, vat, wht) => [vat ? `ق.م ${vat}% = ${fmt(r2(b * vat / 100))}` : "", wht ? `خصم ${wht}% = ${fmt(r2(b * wht / 100))}` : ""].filter(Boolean).join(" · ") || "بدون ضريبة";
 /* monthly amounts before tax + tax rates; the installment = monthly total × the payment frequency.
    (older contracts stored one installment amount and a maintenance percentage – read as monthly figures) */
-function leaseM(L) {
-  const f = +L.freq || 1; const has = v => v !== undefined && v !== null && v !== "";
-  const rentM = has(L.rentM) ? num(L.rentM) : r2(num(L.inst) / f);
-  const maintM = has(L.maintM) ? num(L.maintM) : r2(rentM * num(L.maintPct) / 100);
-  const rt = num(L.rentTax), mt = num(L.maintTax); const rentT = r2(rentM * rt / 100), maintT = r2(maintM * mt / 100);
-  return { f, rentM, maintM, rt, mt, rentT, maintT, totM: r2(rentM + rentT + maintM + maintT) };
+/* contract terms in force on a date: the original terms, replaced by the latest amendment (L.chg) whose start date has come.
+   each term set: monthly rent & maintenance before tax, VAT % (added) and withholding % (deducted from the payment) for each */
+const lsHas = v => v !== undefined && v !== null && v !== "";
+const leaseChg = L => (L.chg || []).filter(c => c && c.from).slice().sort((a, b) => a.from.localeCompare(b.from));
+function leaseTerms(L, date) {
+  const f = +L.freq || 1; const rentM = lsHas(L.rentM) ? num(L.rentM) : r2(num(L.inst) / f);
+  let t = { from: "", rentM, maintM: lsHas(L.maintM) ? num(L.maintM) : r2(rentM * num(L.maintPct) / 100), rt: num(L.rentTax), rw: num(L.rentWht), mt: num(L.maintTax), mw: num(L.maintWht) };
+  for (const c of leaseChg(L)) if (!date || c.from <= date) t = { from: c.from, note: c.note || "", rentM: num(c.rentM), maintM: num(c.maintM), rt: num(c.rentTax), rw: num(c.rentWht), mt: num(c.maintTax), mw: num(c.maintWht) };
+  return t;
+}
+function leaseM(L, date) {
+  const f = +L.freq || 1; const t = leaseTerms(L, date === undefined ? todayStr() : date);
+  const p = (v, r) => r2(v * r / 100);
+  const rentT = p(t.rentM, t.rt), rentW = p(t.rentM, t.rw), maintT = p(t.maintM, t.mt), maintW = p(t.maintM, t.mw);
+  return { f, from: t.from, rentM: t.rentM, maintM: t.maintM, rt: t.rt, rw: t.rw, mt: t.mt, mw: t.mw, rentT, rentW, maintT, maintW,
+    rentNet: r2(t.rentM + rentT - rentW), maintNet: r2(t.maintM + maintT - maintW), totM: r2(t.rentM + rentT - rentW + t.maintM + maintT - maintW) };
 }
 function leaseSchedule(L) {
-  const out = []; if (!L.firstDue || !L.end) return out; const m = leaseM(L);
-  for (let k = 0; k < 600; k++) { const due = addMonths(L.firstDue, k * m.f); if (due > L.end) break; const p = (L.payments || {})[due];
-    const amt = r2(m.rentM * m.f), maint = r2(m.maintM * m.f), rentT = r2(m.rentT * m.f), maintT = r2(m.maintT * m.f);
-    out.push({ L, k: k + 1, key: due, kind: "inst", due, amt, maint, rentT, maintT, add: r2(rentT + maintT), ded: 0, net: r2(amt + rentT), pay: r2(amt + rentT + maint + maintT), paid: p || null, mPaid: (L.payments || {})["m:" + due] || null }); }
+  const out = []; if (!L.firstDue || !L.end) return out; const f = +L.freq || 1;
+  for (let k = 0; k < 600; k++) { const due = addMonths(L.firstDue, k * f); if (due > L.end) break; const p = (L.payments || {})[due];
+    const m = leaseM(L, due); /* an installment follows the terms in force on its due date */
+    const x = v => r2(v * f); const amt = x(m.rentM), maint = x(m.maintM), rentT = x(m.rentT), maintT = x(m.maintT), rentW = x(m.rentW), maintW = x(m.maintW);
+    out.push({ L, k: k + 1, key: due, kind: "inst", due, chgFrom: m.from, amt, maint, rentT, maintT, rentW, maintW, add: r2(rentT + maintT), ded: r2(rentW + maintW), net: r2(amt + rentT - rentW), pay: r2(amt + rentT - rentW + maint + maintT - maintW), paid: p || null, mPaid: (L.payments || {})["m:" + due] || null }); }
   return out;
 }
 /* each installment is paid as two separate payments (rent cheque and maintenance cheque), each with its own status */
 function leaseParts(L) {
   return leaseSchedule(L).flatMap(r => {
-    const rent = { ...r, part: "rent", maint: 0, maintT: 0, add: r.rentT, pay: r2(r.amt + r.rentT) };
+    const rent = { ...r, part: "rent", maint: 0, maintT: 0, maintW: 0, add: r.rentT, ded: r.rentW, pay: r2(r.amt + r.rentT - r.rentW) };
     if (!r.maint) return [rent];
-    return [rent, { ...r, part: "maint", key: "m:" + r.due, kind: "maint", amt: 0, rentT: 0, add: r.maintT, net: 0, pay: r2(r.maint + r.maintT), paid: r.mPaid }];
+    return [rent, { ...r, part: "maint", key: "m:" + r.due, kind: "maint", amt: 0, rentT: 0, rentW: 0, add: r.maintT, ded: r.maintW, net: 0, pay: r2(r.maint + r.maintT - r.maintW), paid: r.mPaid }];
   });
 }
 const partLbl = r => (r.kind === "maint" ? "صيانة" : r.kind === "inst" ? "إيجار" : r.k);
 /* security deposit: a number of months' rent (before tax) or another amount; paid at the start, refunded at the end */
-const leaseMonthly = L => leaseM(L).rentM;
+const leaseMonthly = L => leaseM(L, L.start || "").rentM;
 const leaseDep = L => (L.depMode === "x" ? num(L.depAmt) : r2((+L.depMode || 0) * leaseMonthly(L)));
 function depRows(L) {
   const a = leaseDep(L); if (!(a > 0)) return [];
-  const z = { add: 0, ded: 0, maint: 0, rentT: 0, maintT: 0 };
+  const z = { add: 0, ded: 0, maint: 0, rentT: 0, maintT: 0, rentW: 0, maintW: 0 };
   return [{ L, k: "دفع التأمين", key: "dep", kind: "dep", due: L.depDue || L.start, amt: a, ...z, net: a, pay: a, paid: (L.payments || {}).dep || null },
           { L, k: "استرداد التأمين", key: "depR", kind: "depR", due: L.end, amt: a, ...z, net: a, pay: a, paid: (L.payments || {}).depR || null }];
 }
@@ -3310,13 +3326,13 @@ async function markLeasePaid(ref, info) {
 
 /* ---------- monthly accrual entries: rent & maintenance expense against prepaid rent, one entry per calendar month ---------- */
 function leaseMonths(L) {
-  const out = []; if (!L.start || !L.end || L.end < L.start) return out; const m = leaseM(L);
+  const out = []; if (!L.start || !L.end || L.end < L.start) return out;
   let y = +L.start.slice(0, 4), mo = +L.start.slice(5, 7);
   for (let i = 0; i < 600; i++) {
     const ym = `${y}-${String(mo).padStart(2, "0")}`, ms = ym + "-01"; if (ms > L.end) break;
     const dim = new Date(y, mo, 0).getDate(), me = `${ym}-${String(dim).padStart(2, "0")}`;
     const from = L.start > ms ? L.start : ms, to = L.end < me ? L.end : me; const days = dayN(to) - dayN(from) + 1; const ratio = days / dim;
-    const rent = r2(m.rentM * ratio), maint = r2(m.maintM * ratio);
+    const m = leaseM(L, from); const rent = r2(m.rentM * ratio), maint = r2(m.maintM * ratio);
     const e = S.col.entries.find(x => x.src?.leaseAccr?.id === L.id && x.src.leaseAccr.month === ym);
     out.push({ ym, from, to, date: to, days, dim, part: days !== dim, rent, maint, total: r2(rent + maint), e });
     if (++mo > 12) { mo = 1; y++; }
@@ -3396,22 +3412,32 @@ V.leases = {
       <div class="sp"></div>${can("leases") ? `<button class="btn pri" data-act="leaseNew">+ عقد إيجار</button>` : ""}</div>
       ${list.length ? `<div class="lease-cards">${list.map(L => { const m = leaseM(L); const sc = leaseSchedule(L); const pt = leaseParts(L); const nx = pt.find(r => !r.paid); const paid = sc.filter(r => r.paid && (!r.maint || r.mPaid)).length; const over = pt.filter(r => leaseRowSt(r) === "over").length; const ms = leaseMonths(L); const pa = accrPending(L).length; const dep = leaseDep(L);
         return `<div class="lease-card"><div class="lk-h"><div><span class="code">${esc(L.no)}</span> ${L.status === "ended" ? '<span class="pill">منتهٍ</span>' : '<span class="pill ok">سارٍ</span>'}<h3>${esc(L.name)}</h3><small>${esc(L.landlord || "")}${L.property ? " · " + esc(L.property) : ""}</small></div><div class="lk-per"><span>مدة العقد</span><b class="ltr">${esc(L.start)} → ${esc(L.end)}</b></div></div>
-          <div class="lk-grid"><div><span>الإيجار الشهري</span><b>${fmt(m.rentM)}</b><small>ضريبة ${m.rt}% = ${fmt(m.rentT)}</small></div><div><span>الصيانة الشهرية</span><b>${fmt(m.maintM)}</b><small>ضريبة ${m.mt}% = ${fmt(m.maintT)}</small></div><div><span>الإجمالي الشهري شامل الضريبة</span><b>${fmt(m.totM)}</b></div><div class="hl"><span>القسط ${FREQ[m.f] || ""} (${m.f} ${m.f === 1 ? "شهر" : "أشهر"})</span><b>${fmt(r2(m.totM * m.f))}</b></div><div><span>التأمين</span><b>${dep ? fmt(dep) : "—"}</b><small>${dep ? (L.payments?.depR ? "مسترد" : L.payments?.dep ? "مدفوع" : "غير مدفوع") : ""}</small></div><div><span>قيمة العقد شاملة الضريبة</span><b>${fmt(sumBy(sc, r => r.pay))}</b></div></div>
+          ${leaseChg(L).length ? `<div class="lk-chg">${m.from ? `الشروط الحالية سارية من <b class="ltr">${esc(m.from)}</b> (تعديل على العقد)` : `يوجد تعديل على العقد يبدأ من <b class="ltr">${esc(leaseChg(L)[0].from)}</b>`}</div>` : ""}
+          <div class="lk-grid"><div><span>الإيجار الشهري</span><b>${fmt(m.rentM)}</b><small>${taxTxt(m.rentM, m.rt, m.rw)}</small></div><div><span>الصيانة الشهرية</span><b>${fmt(m.maintM)}</b><small>${taxTxt(m.maintM, m.mt, m.mw)}</small></div><div><span>صافي المدفوع شهرياً</span><b>${fmt(m.totM)}</b><small>بعد الضريبة والخصم</small></div><div class="hl"><span>القسط ${FREQ[m.f] || ""} (${m.f} ${m.f === 1 ? "شهر" : "أشهر"})</span><b>${fmt(r2(m.totM * m.f))}</b></div><div><span>التأمين</span><b>${dep ? fmt(dep) : "—"}</b><small>${dep ? (L.payments?.depR ? "مسترد" : L.payments?.dep ? "مدفوع" : "غير مدفوع") : ""}</small></div><div><span>قيمة العقد (صافي المدفوع)</span><b>${fmt(sumBy(sc, r => r.pay))}</b></div></div>
           <div class="lk-st"><div><span>الأقساط</span><b>${paid} / ${sc.length} مسدد</b>${over ? ` <span class="pill bad">${over} دفعة متأخرة</span>` : ""}</div><div><span>الدفعة التالية</span>${nx ? `<b class="ltr">${esc(nx.due)}</b> <small>${partLbl(nx)}</small> ${daysTo(nx.due) < 0 ? `<span class="pill bad">متأخر ${-daysTo(nx.due)} يوم</span>` : `<span class="pill ${daysTo(nx.due) <= 30 ? "warn" : ""}">بعد ${daysTo(nx.due)} يوم</span>`}` : '<span class="pill ok">مسدد بالكامل</span>'}</div><div><span>قيود الاستحقاق</span><b>${ms.filter(x => x.e).length} / ${ms.length}</b>${pa ? ` <span class="pill warn">${pa} شهر بدون قيد</span>` : ""}</div></div>
           <div class="acts"><button class="btn sm pri" data-act="leaseSched" data-id="${L.id}">الأقساط والشيكات</button><button class="btn sm" data-act="leaseAccr" data-id="${L.id}">قيود الاستحقاق الشهرية</button>${attBtn("leases", L.id, "أرشيف العقد " + L.no).replace('class="btn"', 'class="btn sm"').replace("المرفقات", "أرشيف العقد")}${can("leases") ? `<button class="btn sm" data-act="leaseEdit" data-id="${L.id}">تعديل العقد</button>` : ""}</div></div>`; }).join("")}</div>` : `<div class="empty">لا توجد عقود إيجار.</div>`}</div>`;
   }
 };
 
 /* ---------- contract form ---------- */
+function leaseCalcTbl(m) {
+  const row = (l, b, v, vt, w, wt, n) => `<tr><td>${l}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(vt)} <small class="muted">(${v}%)</small></td><td class="n">${wt ? fmtS(-wt) : fmt(0)} <small class="muted">(${w}%)</small></td><td class="n">${fmt(n)}</td></tr>`;
+  return `<table><thead><tr><th></th><th class="n">قبل الضريبة</th><th class="n">+ ق.م المضافة</th><th class="n">− خصم المنبع</th><th class="n">صافي المدفوع</th></tr></thead><tbody>
+    ${row("الإيجار الشهري", m.rentM, m.rt, m.rentT, m.rw, m.rentW, m.rentNet)}${row("الصيانة الشهرية", m.maintM, m.mt, m.maintT, m.mw, m.maintW, m.maintNet)}
+    <tr class="tot"><td>الإجمالي الشهري</td><td class="n">${fmt(r2(m.rentM + m.maintM))}</td><td class="n">${fmt(r2(m.rentT + m.maintT))}</td><td class="n">${fmtS(-r2(m.rentW + m.maintW))}</td><td class="n">${fmt(m.totM)}</td></tr>
+    <tr class="g1"><td>قيمة القسط ${FREQ[m.f] || ""} (× ${m.f})</td><td class="n">${fmt(r2((m.rentM + m.maintM) * m.f))}</td><td class="n">${fmt(r2((m.rentT + m.maintT) * m.f))}</td><td class="n">${fmtS(-r2((m.rentW + m.maintW) * m.f))}</td><td class="n"><b>${fmt(r2(m.totM * m.f))}</b></td></tr></tbody></table>`;
+}
+ACT.lsChgAdd = () => { const d = S.md?.d; if (!d) return; const last = d.chg.length ? d.chg[d.chg.length - 1] : { rentM: d.rentM, rentTax: d.rentTax, rentWht: d.rentWht, maintM: d.maintM, maintTax: d.maintTax, maintWht: d.maintWht };
+  d.chg.push({ from: "", rentM: last.rentM ?? "", rentTax: last.rentTax ?? "", rentWht: last.rentWht ?? "", maintM: last.maintM ?? "", maintTax: last.maintTax ?? "", maintWht: last.maintWht ?? "", note: "" }); renderModal(); };
+ACT.lsChgDel = el => { const d = S.md?.d; if (!d) return; d.chg.splice(+el.dataset.i, 1); renderModal(); };
 ACT.leaseNew = () => openLease(); ACT.leaseEdit = el => openLease(el.dataset.id);
 function openLease(id) {
   const ex = id && leaseOf(id);
-  const d = ex ? clone(ex) : { no: "", name: "", landlord: "", property: "", start: todayStr(), end: "", rentM: "", rentTax: "", maintM: "", maintTax: "", freq: "1", firstDue: todayStr(), accountId: "", maintAcc: "", prepaidAcc: "", cc: "", notes: "", status: "active", payments: {}, depMode: "0", depAmt: "", depDue: "", depAcc: "", chq: {} };
-  d.freq = String(d.freq || 1); d.depMode = String(d.depMode ?? "0");
+  const d = ex ? clone(ex) : { no: "", name: "", landlord: "", property: "", start: todayStr(), end: "", rentM: "", rentTax: "", rentWht: "", maintM: "", maintTax: "", maintWht: "", chg: [], freq: "1", firstDue: todayStr(), accountId: "", maintAcc: "", prepaidAcc: "", cc: "", notes: "", status: "active", payments: {}, depMode: "0", depAmt: "", depDue: "", depAcc: "", chq: {} };
+  d.freq = String(d.freq || 1); d.depMode = String(d.depMode ?? "0"); d.chg = (d.chg || []).map(c => ({ ...c }));
   if (ex) { const m = leaseM(ex); if (d.rentM === undefined || d.rentM === "") d.rentM = String(m.rentM); if (d.maintM === undefined || d.maintM === "") d.maintM = m.maintM ? String(m.maintM) : ""; if (d.rentTax === undefined) d.rentTax = (ex.taxes || []).filter(t => taxOf(t.id)?.type !== "deduct").reduce((x, t) => x + num(t.rate), 0) || ""; }
   openModal({ title: ex ? "تعديل عقد إيجار " + ex.no : "عقد إيجار جديد", d, wide: true,
-    body() { const d = this.d; const m = leaseM(d); const sc = leaseSchedule(d); const a = acc(d.accountId);
-      const inst = r2(m.totM * m.f);
+    body() { const d = this.d; const m = leaseM(d, ""); const sc = leaseSchedule(d); const a = acc(d.accountId);
       return `<div class="lf-sec"><h3>بيانات العقد</h3><div class="grid">
       <label class="fld"><span>رقم العقد</span><input class="ltr" data-scope="md" data-bind="d.no" value="${esc(d.no)}" placeholder="يُولَّد تلقائياً"></label>
       <label class="fld s2"><span>اسم العقد <i>*</i></span><input data-scope="md" data-bind="d.name" value="${esc(d.name)}" placeholder="مثل: إيجار المقر الرئيسي"></label>
@@ -3420,19 +3446,30 @@ function openLease(id) {
       <label class="fld"><span>تاريخ بداية العقد <i>*</i></span><input type="date" data-scope="md" data-bind="d.start" data-re value="${esc(d.start)}"></label>
       <label class="fld"><span>تاريخ نهاية العقد <i>*</i></span><input type="date" data-scope="md" data-bind="d.end" data-re value="${esc(d.end)}"></label>
       ${ex ? `<label class="fld"><span>حالة العقد</span><select data-scope="md" data-bind="d.status">${opt([["active", "سارٍ"], ["ended", "منتهٍ"]], d.status)}</select></label>` : ""}</div></div>
-      <div class="lf-sec"><h3>الأقساط (مبالغ شهرية قبل الضريبة)</h3><div class="grid">
+      <div class="lf-sec"><h3>الأقساط – الشروط الأصلية (مبالغ شهرية قبل الضريبة)</h3><div class="grid">
       <label class="fld"><span>الإيجار الشهري قبل الضريبة <i>*</i></span><input type="number" step="any" data-scope="md" data-bind="d.rentM" data-re value="${esc(d.rentM)}"></label>
-      <label class="fld"><span>نسبة ضريبة الإيجار %</span><input type="number" step="any" data-scope="md" data-bind="d.rentTax" data-re value="${esc(d.rentTax)}" placeholder="0"></label>
+      <label class="fld"><span>ضريبة القيمة المضافة على الإيجار %</span><input type="number" step="any" data-scope="md" data-bind="d.rentTax" data-re value="${esc(d.rentTax)}" placeholder="0"></label>
+      <label class="fld"><span>خصم من المنبع على الإيجار %</span><input type="number" step="any" data-scope="md" data-bind="d.rentWht" data-re value="${esc(d.rentWht ?? "")}" placeholder="0"></label>
       <label class="fld"><span>الصيانة الشهرية قبل الضريبة</span><input type="number" step="any" data-scope="md" data-bind="d.maintM" data-re value="${esc(d.maintM)}" placeholder="0"></label>
-      <label class="fld"><span>نسبة ضريبة الصيانة %</span><input type="number" step="any" data-scope="md" data-bind="d.maintTax" data-re value="${esc(d.maintTax)}" placeholder="0"></label>
+      <label class="fld"><span>ضريبة القيمة المضافة على الصيانة %</span><input type="number" step="any" data-scope="md" data-bind="d.maintTax" data-re value="${esc(d.maintTax)}" placeholder="0"></label>
+      <label class="fld"><span>خصم من المنبع على الصيانة %</span><input type="number" step="any" data-scope="md" data-bind="d.maintWht" data-re value="${esc(d.maintWht ?? "")}" placeholder="0"></label>
       <label class="fld"><span>طريقة السداد <i>*</i></span><select data-scope="md" data-bind="d.freq" data-re>${opt(Object.entries(FREQ).map(([k, v]) => [k, `${v} (كل ${k} ${+k === 1 ? "شهر" : "أشهر"})`]), d.freq)}</select></label>
       <label class="fld"><span>تاريخ استحقاق أول قسط <i>*</i></span><input type="date" data-scope="md" data-bind="d.firstDue" data-re value="${esc(d.firstDue)}"></label></div>
-      <div class="lf-calc"><table><thead><tr><th></th><th class="n">قبل الضريبة</th><th class="n">الضريبة</th><th class="n">شامل الضريبة</th></tr></thead><tbody>
-        <tr><td>الإيجار الشهري</td><td class="n">${fmt(m.rentM)}</td><td class="n">${fmt(m.rentT)} <small class="muted">(${m.rt}%)</small></td><td class="n">${fmt(r2(m.rentM + m.rentT))}</td></tr>
-        <tr><td>الصيانة الشهرية</td><td class="n">${fmt(m.maintM)}</td><td class="n">${fmt(m.maintT)} <small class="muted">(${m.mt}%)</small></td><td class="n">${fmt(r2(m.maintM + m.maintT))}</td></tr>
-        <tr class="tot"><td>الإجمالي الشهري</td><td class="n">${fmt(r2(m.rentM + m.maintM))}</td><td class="n">${fmt(r2(m.rentT + m.maintT))}</td><td class="n">${fmt(m.totM)}</td></tr>
-        <tr class="g1"><td>قيمة القسط ${FREQ[m.f] || ""} (× ${m.f})</td><td class="n">${fmt(r2((m.rentM + m.maintM) * m.f))}</td><td class="n">${fmt(r2((m.rentT + m.maintT) * m.f))}</td><td class="n"><b>${fmt(inst)}</b></td></tr></tbody></table>
-        ${sc.length ? `<div class="muted" style="margin-top:6px">عدد الأقساط: <b>${sc.length}</b> · إجمالي العقد شامل الضريبة: <b>${fmt(sumBy(sc, r => r.pay))}</b> · من ${esc(sc[0].due)} إلى ${esc(sc[sc.length - 1].due)}</div>` : ""}</div></div>
+      <div class="lf-calc">${leaseCalcTbl(m)}</div></div>
+      <div class="lf-sec"><h3>تعديلات العقد (تغيير القيمة أو الضرائب ابتداءً من تاريخ معين)</h3>
+      ${d.chg.length ? d.chg.map((c, i) => { const cm = leaseM({ ...d, chg: [c] }, c.from || "9999"); return `<div class="chg-row"><div class="chg-h"><b>تعديل ${i + 1}</b>${c.from ? `<span class="muted">يُطبَّق على الأقساط المستحقة من ${esc(c.from)} وعلى قيود الاستحقاق من نفس الشهر</span>` : ""}<div class="sp"></div><button type="button" class="btn sm dng" data-act="lsChgDel" data-i="${i}">حذف التعديل</button></div>
+        <div class="grid">
+        <label class="fld"><span>يبدأ من تاريخ <i>*</i></span><input type="date" data-scope="md" data-bind="d.chg.${i}.from" data-re value="${esc(c.from || "")}"></label>
+        <label class="fld"><span>الإيجار الشهري قبل الضريبة <i>*</i></span><input type="number" step="any" data-scope="md" data-bind="d.chg.${i}.rentM" data-re value="${esc(c.rentM ?? "")}"></label>
+        <label class="fld"><span>ق.م على الإيجار %</span><input type="number" step="any" data-scope="md" data-bind="d.chg.${i}.rentTax" data-re value="${esc(c.rentTax ?? "")}" placeholder="0"></label>
+        <label class="fld"><span>خصم منبع على الإيجار %</span><input type="number" step="any" data-scope="md" data-bind="d.chg.${i}.rentWht" data-re value="${esc(c.rentWht ?? "")}" placeholder="0"></label>
+        <label class="fld"><span>الصيانة الشهرية قبل الضريبة</span><input type="number" step="any" data-scope="md" data-bind="d.chg.${i}.maintM" data-re value="${esc(c.maintM ?? "")}" placeholder="0"></label>
+        <label class="fld"><span>ق.م على الصيانة %</span><input type="number" step="any" data-scope="md" data-bind="d.chg.${i}.maintTax" data-re value="${esc(c.maintTax ?? "")}" placeholder="0"></label>
+        <label class="fld"><span>خصم منبع على الصيانة %</span><input type="number" step="any" data-scope="md" data-bind="d.chg.${i}.maintWht" data-re value="${esc(c.maintWht ?? "")}" placeholder="0"></label>
+        <label class="fld s2"><span>سبب التعديل / ملاحظة</span><input data-scope="md" data-bind="d.chg.${i}.note" value="${esc(c.note || "")}" placeholder="مثل: تطبيق ضريبة القيمة المضافة والخصم من المنبع"></label></div>
+        <div class="lf-calc">${leaseCalcTbl(cm)}</div></div>`; }).join("") : `<div class="muted" style="margin-bottom:8px">لا توجد تعديلات. أضف تعديلاً إذا تغيّرت قيمة الإيجار أو الصيانة أو نسب الضرائب ابتداءً من تاريخ معين؛ وتبقى الأقساط السابقة على شروطها الأصلية.</div>`}
+      <button type="button" class="btn sm" data-act="lsChgAdd">+ إضافة تعديل على العقد</button>
+      ${sc.length ? `<div class="muted" style="margin-top:10px">عدد الأقساط: <b>${sc.length}</b> · قيمة العقد (صافي المدفوع بعد كل التعديلات): <b>${fmt(sumBy(sc, r => r.pay))}</b> · من ${esc(sc[0].due)} إلى ${esc(sc[sc.length - 1].due)}</div>` : ""}</div>
       <div class="lf-sec"><h3>الحسابات</h3><div class="grid">
       <label class="fld s2"><span>حساب مصروف الإيجار <i>*</i></span><select data-scope="md" data-bind="d.accountId" data-re>${accOptions(d.accountId, a => postable(a) && a.cls === "expense")}</select></label>
       <label class="fld s2"><span>حساب مصروف الصيانة</span><select data-scope="md" data-bind="d.maintAcc">${accOptions(d.maintAcc, a => postable(a) && a.cls === "expense", "— حساب مصروف الإيجار نفسه —")}</select></label>
@@ -3456,8 +3493,15 @@ function openLease(id) {
       if (!d.no) { d.no = "LS-" + String(await nextSerial("LEASE")).padStart(4, "0"); }
       if (S.col.leases.some(L => L.id !== id && L.no === d.no)) fail("رقم العقد مستخدم مسبقاً");
       d.freq = +d.freq; const pid = d._pid; delete d.id; delete d._pid;
-      Object.assign(d, { rentM: num(d.rentM), rentTax: num(d.rentTax), maintM: num(d.maintM), maintTax: num(d.maintTax), depAmt: d.depMode === "x" ? num(d.depAmt) : "", taxes: [], maintTaxes: [], maintPct: 0 });
-      const m = leaseM(d); d.inst = r2(m.totM * m.f); d.value = sumBy(leaseSchedule(d), r => r.pay);
+      if (num(d.rentWht) < 0 || num(d.maintWht) < 0) fail("النسب لا تكون سالبة");
+      d.chg = (d.chg || []).map(c => ({ from: c.from || "", rentM: num(c.rentM), rentTax: num(c.rentTax), rentWht: num(c.rentWht), maintM: num(c.maintM), maintTax: num(c.maintTax), maintWht: num(c.maintWht), note: (c.note || "").trim() }));
+      d.chg.forEach((c, i) => { if (!c.from) fail(`أدخل تاريخ بداية التعديل ${i + 1}`); if (c.from <= d.start || c.from > d.end) fail(`تاريخ التعديل ${i + 1} يجب أن يقع بعد بداية العقد وقبل نهايته`); if (!(c.rentM > 0)) fail(`أدخل الإيجار الشهري في التعديل ${i + 1}`); if ([c.rentTax, c.rentWht, c.maintM, c.maintTax, c.maintWht].some(v => v < 0)) fail(`المبالغ والنسب في التعديل ${i + 1} لا تكون سالبة`); });
+      if (new Set(d.chg.map(c => c.from)).size !== d.chg.length) fail("يوجد تعديلان بنفس تاريخ البداية");
+      d.chg.sort((a, b) => a.from.localeCompare(b.from));
+      const paidHit = ex && leaseSchedule(ex).filter(r => r.paid || r.mPaid).some(r => { const o = leaseSchedule(ex).find(z => z.due === r.due), n = leaseSchedule({ ...ex, ...d, freq: +d.freq }).find(z => z.due === r.due); return !n || o.pay !== n.pay; });
+      if (paidHit) fail("التعديل يغيّر قيمة أقساط مسجلة كمسددة؛ اجعل تاريخ بداية التعديل بعد آخر قسط مسدد، أو ألغِ حالة السداد أولاً.");
+      Object.assign(d, { rentM: num(d.rentM), rentTax: num(d.rentTax), rentWht: num(d.rentWht), maintM: num(d.maintM), maintTax: num(d.maintTax), maintWht: num(d.maintWht), depAmt: d.depMode === "x" ? num(d.depAmt) : "", taxes: [], maintTaxes: [], maintPct: 0 });
+      const m = leaseM(d, ""); d.inst = r2(m.totM * m.f); d.value = sumBy(leaseSchedule(d), r => r.pay);
       const nid = await put("leases", id || null, { ...d, payments: d.payments || {}, chq: d.chq || {}, ...stamp(), createdAt: ex?.createdAt || new Date().toISOString() });
       if (!id && pid) await moveAtt("leases", pid, nid);
     },
@@ -3466,10 +3510,10 @@ function openLease(id) {
 ACT.leaseDel = el => { const L = leaseOf(el.dataset.id); if (Object.keys(L.payments || {}).length) return toast("لا يمكن حذف عقد سُجِّلت عليه أقساط مسددة؛ يمكنك تغيير حالته إلى منتهٍ", true); if (S.col.entries.some(e => e.src?.leaseAccr?.id === L.id)) return toast("لا يمكن حذف عقد عليه قيود استحقاق؛ ألغِ القيود أولاً أو غيّر حالته إلى منتهٍ", true); confirmBox("حذف عقد إيجار", `سيُحذف العقد ${L.no}. هل أنت متأكد؟`, () => del("leases", L.id), "حذف"); };
 
 /* ---------- installments & cheques: mark paid / not paid (the payment vouchers are made separately) ---------- */
-const leaseHead = showLease => `<tr>${showLease ? "<th>العقد</th><th>المؤجر</th>" : ""}<th class="n">القسط</th><th>البند</th><th>تاريخ الاستحقاق</th><th class="n">قبل الضريبة</th><th class="n">الضريبة</th><th class="n">المبلغ</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th><th></th></tr>`;
+const leaseHead = showLease => `<tr>${showLease ? "<th>العقد</th><th>المؤجر</th>" : ""}<th class="n">القسط</th><th>البند</th><th>تاريخ الاستحقاق</th><th class="n">قبل الضريبة</th><th class="n">ق.م المضافة</th><th class="n">خصم المنبع</th><th class="n">صافي المدفوع</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th><th></th></tr>`;
 function leaseRowsHtml(rows, showLease) {
   return rows.map(r => { const st = leaseRowSt(r); const dd = daysTo(r.due); const isD = r.kind === "dep" || r.kind === "depR"; const c = chqOf(r);
-    return `<tr class="${isD ? "dep-row" : ""}">${showLease ? `<td><span class="code">${esc(r.L.no)}</span> ${esc(r.L.name)}</td><td>${esc(r.L.landlord)}</td>` : ""}<td class="n">${isD ? "—" : r.k}</td><td>${isD ? `<span class="pill ${r.kind === "dep" ? "acc" : "ok"}">${esc(r.k)}</span>` : `<span class="pill ${r.kind === "maint" ? "warn" : "acc"}">${partLbl(r)}</span>`}</td><td class="n">${esc(r.due)}</td><td class="n">${fmt(r.kind === "maint" ? r.maint : r.amt)}</td><td class="n">${fmt(r.add)}</td><td class="n"><b>${fmt(r.pay)}</b></td>
+    return `<tr class="${isD ? "dep-row" : ""}">${showLease ? `<td><span class="code">${esc(r.L.no)}</span> ${esc(r.L.name)}</td><td>${esc(r.L.landlord)}</td>` : ""}<td class="n">${isD ? "—" : r.k}</td><td>${isD ? `<span class="pill ${r.kind === "dep" ? "acc" : "ok"}">${esc(r.k)}</span>` : `<span class="pill ${r.kind === "maint" ? "warn" : "acc"}">${partLbl(r)}</span>`}</td><td class="n">${esc(r.due)}</td><td class="n">${fmt(r.kind === "maint" ? r.maint : r.amt)}</td><td class="n">${fmt(r.add)}</td><td class="n">${r.ded ? fmtS(-r.ded) : fmt(0)}</td><td class="n"><b>${fmt(r.pay)}</b></td>
       <td class="code">${esc(c.no || "—")}</td><td>${esc(c.bank || "")}</td>
       <td>${st === "paid" ? `<span class="pill ok">${r.kind === "depR" ? "مسترد" : "مسدد"} ${esc(r.paid.paidAt || "")}</span>` : st === "over" ? `<span class="pill bad">${r.kind === "depR" ? "لم يُسترد – " : "متأخر "}${-dd} يوم</span>` : dd === 0 ? '<span class="pill warn">مستحق اليوم</span>' : `<span class="pill ${dd <= 30 ? "warn" : ""}">بعد ${dd} يوم</span>`}</td>
       <td>${can("leases") ? `<button class="btn sm" data-act="leaseSched" data-id="${r.L.id}">تحديث</button>` : ""}</td></tr>`; }).join("");
@@ -3480,7 +3524,7 @@ ACT.leaseSched = el => { const L = leaseOf(el.dataset.id); if (!L) return; const
   openModal({ title: `الأقساط والشيكات – العقد ${L.no} – ${L.name}`, d: { rows }, saveLabel: "حفظ", okMsg: "تم حفظ الأقساط والشيكات", noSave: !ed, wide: true,
     body() { const L2 = leaseOf(L.id); const sc = leaseParts(L2); const dr = depRows(L2); const R = this.d.rows;
       const tr = r => { const x = R[r.key] || {}; const dd = daysTo(r.due); const isD = r.kind === "dep" || r.kind === "depR"; const paid = x.st === "paid";
-        return `<tr class="${isD ? "dep-row" : r.kind === "maint" ? "maint-row" : paid ? "" : dd < 0 ? "warn-row" : ""}${!isD && r.kind === "maint" && !paid && dd < 0 ? " warn-row" : ""}"><td class="n">${isD ? "" : r.kind === "maint" ? "" : `<b>${r.k}</b>`}</td><td>${isD ? `<span class="pill ${r.kind === "dep" ? "acc" : "ok"}">${esc(r.k)}</span>` : `<span class="pill ${r.kind === "maint" ? "warn" : "acc"}">${partLbl(r)}</span>`}</td><td class="n">${esc(r.due)}</td><td class="n">${fmt(r.kind === "maint" ? r.maint : r.amt)}</td><td class="n">${fmt(r.add)}</td><td class="n"><b>${fmt(r.pay)}</b></td>
+        return `<tr class="${isD ? "dep-row" : r.kind === "maint" ? "maint-row" : paid ? "" : dd < 0 ? "warn-row" : ""}${!isD && r.kind === "maint" && !paid && dd < 0 ? " warn-row" : ""}"><td class="n">${isD ? "" : r.kind === "maint" ? "" : `<b>${r.k}</b>`}</td><td>${isD ? `<span class="pill ${r.kind === "dep" ? "acc" : "ok"}">${esc(r.k)}</span>` : `<span class="pill ${r.kind === "maint" ? "warn" : "acc"}">${partLbl(r)}</span>`}</td><td class="n">${esc(r.due)}</td><td class="n">${fmt(r.kind === "maint" ? r.maint : r.amt)}${r.chgFrom ? ` <span class="pill acc" title="حسب تعديل العقد من ${esc(r.chgFrom)}">معدّل</span>` : ""}</td><td class="n">${fmt(r.add)}</td><td class="n">${r.ded ? fmtS(-r.ded) : fmt(0)}</td><td class="n"><b>${fmt(r.pay)}</b></td>
           <td><input class="ltr" style="width:110px" data-scope="md" data-bind="d.rows.${r.key}.no" value="${esc(x.no)}" placeholder="رقم الشيك" ${ed ? "" : "disabled"}></td><td><input style="width:130px" data-scope="md" data-bind="d.rows.${r.key}.bank" value="${esc(x.bank)}" placeholder="البنك" ${ed ? "" : "disabled"}></td>
           <td><select data-scope="md" data-bind="d.rows.${r.key}.st" data-re ${ed ? "" : "disabled"} style="min-width:115px" class="st-${paid ? "ok" : dd < 0 ? "bad" : "open"}">${opt([["open", r.kind === "depR" ? "لم يُسترد" : "غير مسدد"], ["paid", r.kind === "depR" ? "مسترد" : "مسدد"]], x.st)}</select>${!paid && dd < 0 ? `<div><small style="color:var(--bad)">متأخر ${-dd} يوم</small></div>` : ""}</td>
           <td>${paid ? `<input type="date" style="width:140px" data-scope="md" data-bind="d.rows.${r.key}.paidAt" value="${esc(x.paidAt || r.due)}" ${ed ? "" : "disabled"} title="تاريخ السداد / الخصم">` : ""}</td>
@@ -3488,11 +3532,11 @@ ACT.leaseSched = el => { const L = leaseOf(el.dataset.id); if (!L) return; const
       const np = sc.filter(r => R[r.key]?.st === "paid"); const tot = (k, a) => fmt(sumBy(a, r => r[k]));
       const rp = sc.filter(r => r.kind !== "maint"), mp = sc.filter(r => r.kind === "maint");
       return `<div class="bar" style="margin-bottom:8px"><span class="pill ok">مسدد: ${np.length} / ${sc.length} دفعة (${fmt(sumBy(np, r => r.pay))})</span><span class="pill">المتبقي: ${fmt(sumBy(sc.filter(r => R[r.key]?.st !== "paid"), r => r.pay))}</span>${mp.length ? `<span class="pill acc">شيكات الإيجار: ${rp.filter(r => R[r.key]?.st === "paid").length}/${rp.length} مسدد</span><span class="pill warn">شيكات الصيانة: ${mp.filter(r => R[r.key]?.st === "paid").length}/${mp.length} مسدد</span>` : ""}</div>
-        <div class="tbl-wrap"><table class="lease-tbl"><thead><tr><th class="n">القسط</th><th>البند</th><th>الاستحقاق</th><th class="n">قبل الضريبة</th><th class="n">الضريبة</th><th class="n">المبلغ شامل الضريبة</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th><th>تاريخ السداد</th><th></th></tr></thead><tbody>
+        <div class="tbl-wrap"><table class="lease-tbl"><thead><tr><th class="n">القسط</th><th>البند</th><th>الاستحقاق</th><th class="n">قبل الضريبة</th><th class="n">ق.م المضافة</th><th class="n">خصم المنبع</th><th class="n">صافي المدفوع</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th><th>تاريخ السداد</th><th></th></tr></thead><tbody>
         ${sc.map(tr).join("")}
-        <tr class="tot"><td colspan="3">إجمالي الإيجار</td><td class="n">${tot("amt", rp)}</td><td class="n">${tot("add", rp)}</td><td class="n">${tot("pay", rp)}</td><td colspan="5"></td></tr>
-        ${mp.length ? `<tr class="tot"><td colspan="3">إجمالي الصيانة</td><td class="n">${tot("maint", mp)}</td><td class="n">${tot("add", mp)}</td><td class="n">${tot("pay", mp)}</td><td colspan="5"></td></tr>` : ""}
-        ${dr.length ? `<tr class="sec"><td colspan="11">التأمين – ${fmt(leaseDep(L2))}${L2.depMode !== "x" ? ` (إيجار ${L2.depMode} ${+L2.depMode === 1 ? "شهر" : "أشهر"})` : ""} · حساب ${esc(acc(L2.depAcc)?.name || "—")}</td></tr>${dr.map(tr).join("")}` : ""}</tbody></table></div>
+        <tr class="tot"><td colspan="3">إجمالي الإيجار</td><td class="n">${tot("amt", rp)}</td><td class="n">${tot("add", rp)}</td><td class="n">${fmtS(-sumBy(rp, r => r.ded))}</td><td class="n">${tot("pay", rp)}</td><td colspan="5"></td></tr>
+        ${mp.length ? `<tr class="tot"><td colspan="3">إجمالي الصيانة</td><td class="n">${tot("maint", mp)}</td><td class="n">${tot("add", mp)}</td><td class="n">${fmtS(-sumBy(mp, r => r.ded))}</td><td class="n">${tot("pay", mp)}</td><td colspan="5"></td></tr>` : ""}
+        ${dr.length ? `<tr class="sec"><td colspan="12">التأمين – ${fmt(leaseDep(L2))}${L2.depMode !== "x" ? ` (إيجار ${L2.depMode} ${+L2.depMode === 1 ? "شهر" : "أشهر"})` : ""} · حساب ${esc(acc(L2.depAcc)?.name || "—")}</td></tr>${dr.map(tr).join("")}` : ""}</tbody></table></div>
         <div class="info">لكل قسط سطران: شيك الإيجار وشيك الصيانة. اكتب رقم الشيك والبنك أمام كل منهما، واختر "مسدد" للشيك الذي خصمه المؤجر مع تاريخ الخصم، ثم اضغط "حفظ". سندات صرف الشيكات تُعمل من شاشة سند الصرف، وقيود المصروف من "قيود الاستحقاق الشهرية". زر "أرشيف" لإرفاق صورة الشيك أو الإيصال.</div>`; },
     async save() { const L2 = leaseOf(L.id); const p = { ...(L2.payments || {}) }; const c = {};
       for (const [k, x] of Object.entries(this.d.rows)) { const no = (x.no || "").trim(), bank = (x.bank || "").trim(); if (no || bank) c[k] = { no, bank };
@@ -3531,18 +3575,18 @@ V.leasePaid = {
     const items = [];
     for (const L of S.col.leases) { if (f.lease && L.id !== f.lease) continue; for (const r of [...leaseParts(L), ...depRows(L)]) { const p = r.paid; if (!p || !p.paidAt || (f.from && p.paidAt < f.from) || (f.to && p.paidAt > f.to)) continue; items.push(r); } }
     items.sort((a, b) => a.paid.paidAt.localeCompare(b.paid.paidAt));
-    const Z = () => ({ rent: 0, rentT: 0, maint: 0, maintT: 0, dep: 0, depR: 0, n: 0 });
+    const Z = () => ({ rent: 0, rentT: 0, rentW: 0, maint: 0, maintT: 0, maintW: 0, dep: 0, depR: 0, n: 0 });
     const M = {}; for (const r of items) { const m = r.paid.paidAt.slice(0, 7); const o = (M[m] ||= Z()); o.n++;
-      if (r.kind === "inst") { o.rent += r.amt; o.rentT += r.rentT; } else if (r.kind === "maint") { o.maint += r.maint; o.maintT += r.maintT; } else o[r.kind] += r.amt; }
-    const net = o => r2(o.rent + o.rentT + o.maint + o.maintT + o.dep - o.depR);
+      if (r.kind === "inst") { o.rent += r.amt; o.rentT += r.rentT; o.rentW += r.rentW || 0; } else if (r.kind === "maint") { o.maint += r.maint; o.maintT += r.maintT; o.maintW += r.maintW || 0; } else o[r.kind] += r.amt; }
+    const net = o => r2(o.rent + o.rentT - o.rentW + o.maint + o.maintT - o.maintW + o.dep - o.depR);
     const ms = Object.keys(M).sort(); const T = Z(); for (const m of ms) for (const k in T) T[k] += M[m][k];
-    const row = (l, o, cls = "") => `<tr class="${cls}"><td>${l}</td><td class="n">${o.n}</td><td class="n">${fmt(o.rent)}</td><td class="n">${fmt(o.rentT)}</td><td class="n">${fmt(o.maint)}</td><td class="n">${fmt(o.maintT)}</td><td class="n">${fmt(o.dep)}</td><td class="n">${fmt(o.depR)}</td><td class="n"><b>${fmtS(net(o))}</b></td></tr>`;
+    const row = (l, o, cls = "") => `<tr class="${cls}"><td>${l}</td><td class="n">${o.n}</td><td class="n">${fmt(o.rent)}</td><td class="n">${fmt(o.rentT)}</td><td class="n">${fmtS(-o.rentW)}</td><td class="n">${fmt(o.maint)}</td><td class="n">${fmt(o.maintT)}</td><td class="n">${fmtS(-o.maintW)}</td><td class="n">${fmt(o.dep)}</td><td class="n">${fmt(o.depR)}</td><td class="n"><b>${fmtS(net(o))}</b></td></tr>`;
     return `<div class="card"><div class="bar">${rangeBar(f)}
       <label class="fld" style="min-width:240px"><span>العقد</span><select data-scope="f" data-bind="lease" data-re>${opt(S.col.leases.map(L => [L.id, L.no + " – " + L.name]), f.lease, "جميع العقود")}</select></label>
       <label class="check"><input type="checkbox" data-scope="f" data-bind="detail" data-re ${chk(f.detail)}> عرض تفاصيل الدفعات</label><div class="sp"></div>${clearBtn()}${repTools()}</div>
-      <div class="stats"><div class="stat c1"><span>الإيجار المسدد (قبل الضريبة)</span><b>${fmt(T.rent)}</b></div><div class="stat c2"><span>الصيانة المسددة (قبل الضريبة)</span><b>${fmt(T.maint)}</b></div><div class="stat c5"><span>الضريبة المسددة</span><b>${fmt(r2(T.rentT + T.maintT))}</b></div><div class="stat c3"><span>صافي التأمينات (مدفوع − مسترد)</span><b>${fmtS(r2(T.dep - T.depR))}</b></div><div class="stat c4"><span>صافي المسدد في الفترة</span><b>${fmtS(net(T))}</b></div></div>
+      <div class="stats"><div class="stat c1"><span>الإيجار المسدد (قبل الضريبة)</span><b>${fmt(T.rent)}</b></div><div class="stat c2"><span>الصيانة المسددة (قبل الضريبة)</span><b>${fmt(T.maint)}</b></div><div class="stat c5"><span>ق.م المضافة المسددة</span><b>${fmt(r2(T.rentT + T.maintT))}</b></div><div class="stat c5"><span>الخصم من المنبع (يُورَّد للضرائب)</span><b>${fmt(r2(T.rentW + T.maintW))}</b></div><div class="stat c3"><span>صافي التأمينات (مدفوع − مسترد)</span><b>${fmtS(r2(T.dep - T.depR))}</b></div><div class="stat c4"><span>صافي المسدد في الفترة</span><b>${fmtS(net(T))}</b></div></div>
       <div data-rep-sub class="muted" style="margin-bottom:8px">المسدد من ${esc(f.from)} إلى ${esc(f.to)}${f.lease ? " – العقد " + esc(leaseOf(f.lease)?.no || "") : ""} (حسب تاريخ السداد)</div>
-      ${ms.length ? `<div class="tbl-wrap"><table><thead><tr><th>الشهر</th><th class="n">عدد الدفعات</th><th class="n">الإيجار</th><th class="n">ضريبة الإيجار</th><th class="n">الصيانة</th><th class="n">ضريبة الصيانة</th><th class="n">تأمين مدفوع</th><th class="n">تأمين مسترد</th><th class="n">صافي المسدد</th></tr></thead><tbody>
+      ${ms.length ? `<div class="tbl-wrap"><table><thead><tr><th>الشهر</th><th class="n">عدد الدفعات</th><th class="n">الإيجار</th><th class="n">ق.م الإيجار</th><th class="n">خصم منبع الإيجار</th><th class="n">الصيانة</th><th class="n">ق.م الصيانة</th><th class="n">خصم منبع الصيانة</th><th class="n">تأمين مدفوع</th><th class="n">تأمين مسترد</th><th class="n">صافي المسدد</th></tr></thead><tbody>
         ${ms.map(m => row(ymName(m), M[m])).join("")}${row("الإجمالي", T, "tot")}</tbody></table></div>
       ${f.detail ? `<h3>تفاصيل الدفعات</h3><div class="tbl-wrap"><table><thead><tr><th>تاريخ السداد</th><th>العقد</th><th>البند</th><th>الاستحقاق</th><th class="n">المبلغ</th><th>رقم الشيك</th><th>البنك</th></tr></thead><tbody>
         ${items.map(r => { const c = chqOf(r); return `<tr><td class="n">${esc(r.paid.paidAt)}</td><td><span class="code">${esc(r.L.no)}</span> ${esc(r.L.name)}</td><td>${r.kind === "inst" || r.kind === "maint" ? `قسط ${r.k} – ${partLbl(r)}` : esc(r.k)}</td><td class="n">${esc(r.due)}</td><td class="n">${r.kind === "depR" ? fmtS(-r.pay) : fmt(r.pay)}</td><td class="code">${esc(c.no)}</td><td>${esc(c.bank)}</td></tr>`; }).join("")}</tbody></table></div>` : ""}`
