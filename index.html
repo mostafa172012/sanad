@@ -384,6 +384,9 @@ tr:hover .ed-dsc,.ed-dsc:focus-visible{opacity:1;border-color:var(--line2);backg
 .chg-h{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}.chg-h .sp{flex:1}.chg-h .muted{font-size:.85em}
 .chg-row .lf-calc{margin-top:8px}
 .lk-chg{font-size:.82em;color:var(--ink2);background:var(--acc-soft);border-radius:4px;padding:4px 10px;margin:0 0 8px}
+.pres-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--warn) 55%,var(--line));background:var(--warn-soft);border-radius:var(--r-sm);color:var(--ink)}
+.pres-bar>.ico{color:var(--warn);flex:none;width:20px;height:20px}.pres-bar>div{flex:1}.pres-bar small{color:var(--ink2);font-size:.82em}
+.pres-bar.saved{border-color:color-mix(in srgb,var(--bad) 50%,var(--line));background:var(--bad-soft)}.pres-bar.saved>.ico{color:var(--bad)}
 /* ---------- dashboard ---------- */
 .dhead{display:flex;align-items:center;gap:16px;padding:4px 2px 18px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .dhead img{height:44px;width:auto;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
@@ -633,10 +636,50 @@ function subscribe() {
   try {
     S.sb.channel("docs-live").on("postgres_changes", { event: "*", schema: "public", table: "docs" }, p => {
       if (p.eventType === "DELETE") { const o = p.old || {}; if (o.col) removeLocal(o.col, o.id); }
-      else { const n = p.new || {}; if (n.col) applyLocal(n.col, n.id, n.data); }
+      else { const n = p.new || {}; if (n.col) applyLocal(n.col, n.id, n.data); presSaved(n); }
       scheduleRender();
     }).subscribe();
   } catch (e) { console.warn(e); }
+  presInit();
+}
+/* ================= who is editing what (realtime presence) =================
+   every open window announces the document it has open; a second user opening the same entry sees a warning with the other user's name */
+const PRES = { ch: null, key: "", others: [], tab: newId(), names: {}, saved: null };
+function presInit() {
+  try { const ch = S.sb.channel("sanad-editing", { config: { presence: { key: S.profile.id + ":" + PRES.tab } } }); PRES.ch = ch;
+    ch.on("presence", { event: "sync" }, presSync).subscribe(st => { if (st === "SUBSCRIBED") presTrack(true); });
+    addEventListener("beforeunload", () => { try { ch.untrack(); } catch {} });
+  } catch (e) { console.warn(e); }
+}
+const presKey = () => (V[S.view]?.init && S.params?.id ? "d:" + S.params.id : "");
+function presTrack(force) {
+  const k = presKey(); if (!PRES.ch || (!force && k === PRES.key)) return;
+  if (k !== PRES.key) PRES.saved = null; PRES.key = k; PRES.since = new Date().toISOString();
+  try { Promise.resolve(PRES.ch.track({ uid: S.profile.id, name: S.profile.name || S.profile.email || "", key: k, since: PRES.since })).catch(() => {}); } catch {}
+  presSync();
+}
+function presSync() {
+  if (!PRES.ch?.presenceState) return; const st = PRES.ch.presenceState() || {}; const me = S.profile.id + ":" + PRES.tab;
+  const all = Object.entries(st).flatMap(([pk, arr]) => (arr || []).map(x => ({ ...x, pk })));
+  for (const x of all) if (x.uid && x.name) PRES.names[x.uid] = x.name;
+  const others = PRES.key ? all.filter(x => x.key === PRES.key && x.pk !== me) : [];
+  const fresh = others.filter(o => !PRES.others.some(p => p.pk === o.pk)); const hadNone = !PRES.others.length; PRES.others = others; presBar();
+  if (fresh.length) { const o = fresh[0]; toast(o.uid === S.profile.id ? "هذا المستند مفتوح لديك في نافذة أخرى" : hadNone && Date.parse(o.since) < Date.parse(PRES.since) ? `تنبيه: ${o.name || "مستخدم آخر"} يعمل الآن على هذا المستند` : `تنبيه: ${o.name || "مستخدم آخر"} فتح المستند نفسه الآن`, true); }
+}
+function presSaved(n) {
+  if (!n?.id || !PRES.key || PRES.key !== "d:" + n.id || !n.data?.updatedBy || n.data.updatedBy === S.profile.id) return;
+  PRES.saved = { name: PRES.names[n.data.updatedBy] || S.users?.find?.(u => u.id === n.data.updatedBy)?.name || "مستخدم آخر", at: n.data.updatedAt || new Date().toISOString() };
+  toast(`${PRES.saved.name} حفظ تعديلات على هذا المستند الآن`, true); setTimeout(presBar, 0);
+}
+function presBar() {
+  const v = $("#view"); if (!v) return; let b = $("#presBar");
+  if ((!PRES.others.length && !PRES.saved) || !PRES.key) { b?.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "presBar"; }
+  const t = d => { try { return new Date(d).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+  const ppl = PRES.others.map(o => `<b>${esc(o.uid === S.profile.id ? "أنت (في نافذة أخرى)" : o.name || "مستخدم آخر")}</b><small> منذ ${esc(t(o.since))}</small>`).join("، ");
+  b.className = "pres-bar" + (PRES.saved ? " saved" : "");
+  b.innerHTML = `<svg class="ico" viewBox="0 0 24 24">${ICON.alert}</svg><div>${PRES.others.length ? `<div>هذا المستند مفتوح الآن لدى: ${ppl}</div><small>تجنّب التعديل في نفس الوقت؛ آخر من يحفظ تُعتمد نسخته وقد تضيع تعديلات الآخر.</small>` : ""}${PRES.saved ? `<div><b>${esc(PRES.saved.name)}</b> حفظ تعديلات على هذا المستند الساعة ${esc(t(PRES.saved.at))}. أعد فتح المستند قبل أن تحفظ حتى لا تُلغي تعديلاته.</div>` : ""}</div>${PRES.saved ? `<button class="btn sm" data-act="presReload">إعادة فتح المستند</button>` : ""}`;
+  if (v.firstChild !== b) v.prepend(b);
 }
 async function nextSerial(key) { const { data, error } = await S.sb.rpc("next_no", { p_key: key }); if (error) throw sbErr(error); return data; }
 async function adminCall(body) {
@@ -888,6 +931,7 @@ function render() {
   if (v.perm && !can(v.perm) && !(v.perm2 && can(v.perm2))) { el.innerHTML = `<div class="card"><div class="empty">ليست لديك صلاحية على هذه الشاشة. يرجى التواصل مع مدير النظام.</div></div>`; return; }
   el.innerHTML = v.render(S.params);
   v.after?.(el);
+  try { presTrack(); presBar(); } catch {}
 }
 function scheduleRender() {
   cancelAnimationFrame(rq);
@@ -947,6 +991,7 @@ document.addEventListener("keydown", e => { const el = e.target; if (e.key === "
 document.addEventListener("input", onBind);
 document.addEventListener("change", onBind);
 ACT.acLens = btn => { const el = btn.parentElement.querySelector(".accin"); if (!el || el.disabled) return; if (AC.el === el && !acBox().hidden) return acHide(); el.focus(); acShow(el, true, true); };
+ACT.presReload = () => { PRES.saved = null; const v = S.view, p = { ...(S.params || {}), _back: true }; go(v, p); };
 ACT.go = el => go(el.dataset.v, el.dataset.id ? { id: el.dataset.id } : {});
 ACT.tgl = el => { S.open[el.dataset.g] = !S.open[el.dataset.g]; renderSide(); };
 ACT.toggleSide = () => { const s = $("#side"); if (document.body.classList.contains("pinned") && innerWidth > 900) { const p = prefs(); p.pin = false; savePrefs(p); closeSide(); renderSide(); return; } const show = !s.classList.contains("show"); s.classList.toggle("show", show); $("#scrim").hidden = !show; };
@@ -2060,6 +2105,7 @@ const entryBadge = d => (d._no ? `<div class="bar"><span class="pill acc" style=
 ACT.entrySave = async el => {
   const d = S.draft; d._err = "";
   try {
+    if (d._id && PRES.saved && !d._force) { d._force = true; fail(`${PRES.saved.name} حفظ تعديلات على هذا المستند بعد أن فتحته؛ إذا حفظت الآن ستُستبدل تعديلاته بنسختك. الأفضل "إعادة فتح المستند" أولاً، أو اضغط الحفظ مرة أخرى للتأكيد.`); }
     el.disabled = true;
     if (d.kind === "PV" && d.method === "trf" && !(d.instNo || "").trim()) { const y = (d.date || todayStr()).slice(0, 4); d.instNo = `TRF-${y}-` + String(await nextSerial("TRF-" + y)).padStart(4, "0"); }
     const built = BUILD[d.kind](d); built.status = el.dataset.st;
@@ -2368,6 +2414,7 @@ ACT.poLineDel = el => { if (S.draft.lines.length > 1) S.draft.lines.splice(+el.d
 ACT.poSave = async el => {
   const d = S.draft; d._err = "";
   try {
+    if (d._id && PRES.saved && !d._force) { d._force = true; fail(`${PRES.saved.name} حفظ تعديلات على هذا المستند بعد أن فتحته؛ إذا حفظت الآن ستُستبدل تعديلاته بنسختك. الأفضل "إعادة فتح المستند" أولاً، أو اضغط الحفظ مرة أخرى للتأكيد.`); }
     el.disabled = true; if (!d.date) fail("اختر تاريخ الأمر"); if (!acc(d.supplier)) fail("اختر المورد");
     const lines = d.lines.filter(l => (l.desc || "").trim() || num(l.price) || l.code);
     if (!lines.length) fail("أضف بنداً واحداً على الأقل");
@@ -2679,6 +2726,7 @@ ACT.recDel = () => { const d = S.draft; confirmBox("حذف مطابقة", `سي�
 ACT.recPost = async el => {
   const d = S.draft; d._err = "";
   try {
+    if (d._id && PRES.saved && !d._force) { d._force = true; fail(`${PRES.saved.name} حفظ تعديلات على هذا المستند بعد أن فتحته؛ إذا حفظت الآن ستُستبدل تعديلاته بنسختك. الأفضل "إعادة فتح المستند" أولاً، أو اضغط الحفظ مرة أخرى للتأكيد.`); }
     el.disabled = true; if (!can("reconPost")) fail("ليست لديك صلاحية ترحيل المطابقات");
     const ba = baOf(d.bankAcc); const main = ba.mainAcc; if (!acc(main)) fail("الحساب البنكي غير مرتبط بحساب بنك رئيسي");
     const checks = d.lines.map((_, i) => recCheck(d, i)); const bad = checks.findIndex(c => c.err); if (bad >= 0) fail(`السطر ${bad + 1}: ${checks[bad].err}`);
