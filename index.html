@@ -147,7 +147,9 @@ td.n,th.n{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;white-
 tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface2) 60%,transparent)}
 tbody tr:hover td{background:color-mix(in srgb,var(--acc-soft) 55%,transparent)}
 tr.tot td{font-weight:700;background:var(--surface3)!important;border-top:1px solid var(--line2)}
-tr.g1 td{font-weight:700;background:var(--acc-soft)!important;color:var(--acc)}
+tr.g1 td{font-weight:600;background:var(--surface3)!important;color:var(--ink)}
+tr.acc-grp td{border-top:2px solid var(--line2);padding-top:9px}tr.acc-grp .code{color:var(--ink2)}
+tr.tot.grand td{background:var(--surface3)!important;border-top:2px solid var(--ink2)}
 td.chq{min-width:150px}td.chq input{display:block;width:100%;min-width:130px;padding:4px 7px;font-size:.85em;margin:1px 0}td.chq small{display:block;color:var(--muted);font-size:.8em}
 .lease-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:14px}
 @media (max-width:640px){.lease-cards{grid-template-columns:1fr}}
@@ -267,13 +269,51 @@ tr.sec td{font-weight:600;color:var(--ink);background:var(--surface2)!important}
 .loading{display:flex;align-items:center;justify-content:center;min-height:60vh;color:var(--muted);flex-direction:column;gap:10px}
 /* ---------- account picker ---------- */
 .pk{position:relative;min-width:280px;flex:1}
-.accin{direction:rtl;text-align:right;unicode-bidi:plaintext;min-width:240px}
-.ac-sug{position:fixed;z-index:200;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh2);overflow-y:auto;direction:rtl}
-.ac-it{display:flex;gap:12px;align-items:flex-start;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer;text-align:right}
-.ac-it .code{flex:none;min-width:84px;direction:ltr;text-align:right;color:var(--acc);font-weight:600;padding-top:1px}
-.ac-it .ac-nm{flex:1;min-width:0}.ac-it b{display:block;font-weight:600;white-space:normal;word-break:break-word;line-height:1.5}
-.ac-it small{display:block;color:var(--muted);font-size:.8em}
-.ac-it.on,.ac-it:hover{background:var(--acc-soft)}
+.accin{direction:rtl;text-align:right;unicode-bidi:plaintext}
+.accwrap{position:relative;display:block;min-width:240px}.accwrap.cc{min-width:190px}
+.accwrap .accin{padding-left:32px;width:100%}
+.ac-lens{position:absolute;left:3px;top:50%;transform:translateY(-50%);width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:4px;background:none;color:var(--muted);cursor:pointer;padding:0}
+.ac-lens svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.ac-lens:hover{background:var(--surface3);color:var(--ink)}
+.accin:disabled+.ac-lens{display:none}
+.cc-off{min-width:120px;color:var(--muted)}
+.fbar{display:flex;flex-direction:column;gap:10px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}.fbar .bar{margin:0}
+.ar-sum{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:12px;background:var(--surface)}
+.ar-sum>div{padding:8px 16px;border-inline-start:1px solid var(--line);display:flex;flex-direction:column;gap:1px;min-width:130px}.ar-sum>div:first-child{border-inline-start:0}
+.ar-sum span{font-size:.78em;color:var(--muted)}.ar-sum b{font-size:1.08em;font-weight:600;font-variant-numeric:tabular-nums}.ar-sum small{font-size:.75em;color:var(--muted)}
+.ar-sum .hl b{color:var(--chart)}.ar-sum .per{margin-inline-start:auto}
+.ar-tbl{font-size:.9em}
+.ar-tbl thead tr.grp th{background:var(--surface3);text-align:right;border-bottom:1px solid var(--line2);font-size:.78em;color:var(--muted)}.ar-tbl thead tr.grp th.c{text-align:center;border-inline-start:1px solid var(--line2)}
+.ar-tbl thead tr:nth-child(2) th{top:31px}
+.ar-tbl td{vertical-align:top;white-space:nowrap}.ar-tbl td.ar-nm{white-space:normal}.ar-tbl td.code{white-space:nowrap;color:var(--ink2)}
+.ar-tbl .ar-nm{min-width:190px}.ar-tbl .ar-nm b{font-weight:500;display:block}.ar-tbl .ar-nm small{display:block;color:var(--muted);font-size:.8em}
+.ar-tbl small.d{display:block;font-size:.8em}
+.ar-tbl td.n.b{font-weight:600}.ar-tbl td.nbv{background:color-mix(in srgb,var(--chart) 5%,transparent)}
+.ar-tbl td:nth-child(9),.ar-tbl th:nth-child(9){border-inline-start:1px solid var(--line2)}.ar-tbl td:nth-child(13){border-inline-start:1px solid var(--line2)}.ar-tbl td:nth-child(17){border-inline-start:1px solid var(--line2)}
+.ib-row{display:flex;gap:4px}.btn.ib{width:28px;padding:0;justify-content:center;color:var(--ink2)}.btn.ib .ico{width:15px;height:15px}.btn.ib:hover{color:var(--chart);border-color:var(--chart)}.btn.ib.dng:hover{color:var(--bad);border-color:var(--bad)}
+.ln-acts{display:flex;gap:4px;justify-content:center}
+.ln-acts .btn{width:28px;padding:0;justify-content:center;color:var(--muted)}
+.ln-acts .btn .ico{width:15px;height:15px}
+.ln-acts .ln-cp:hover{color:var(--chart);border-color:var(--chart)}
+.ln-acts .ln-del:hover{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.ac-sug{position:fixed;z-index:200;background:var(--surface);border:1px solid var(--line2);border-radius:8px;box-shadow:var(--sh2);direction:rtl;display:flex;flex-direction:column;overflow:hidden}
+.ac-hd{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line);background:var(--surface2);flex:none}
+.ac-q{position:relative;flex:1}.ac-q svg{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2;pointer-events:none}
+.ac-q input{padding-right:30px;min-height:32px;background:var(--surface)}
+.ac-modes{display:flex;border:1px solid var(--line2);border-radius:5px;overflow:hidden;flex:none;background:var(--surface)}
+.ac-modes button{border:0;background:none;padding:5px 11px;font:inherit;font-size:.82em;color:var(--ink2);cursor:pointer}
+.ac-modes button+button{border-inline-start:1px solid var(--line2)}
+.ac-modes button.on{background:var(--brand);color:#fff}
+.ac-list{overflow-y:auto;flex:1;min-height:0}
+.ac-it{display:flex;gap:12px;align-items:flex-start;padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer;text-align:right}
+.ac-it .code{flex:none;min-width:92px;direction:ltr;text-align:right;color:var(--ink2);font-weight:600;padding-top:1px;font-variant-numeric:tabular-nums}
+.ac-it .ac-nm{flex:1;min-width:0}.ac-it b{display:block;font-weight:500;white-space:normal;word-break:break-word;line-height:1.5}
+.ac-it small{display:block;color:var(--muted);font-size:.78em}
+.ac-it mark{background:color-mix(in srgb,var(--warn) 30%,transparent);color:inherit;border-radius:2px;padding:0 1px}
+.ac-it.on,.ac-it:hover{background:color-mix(in srgb,var(--chart) 9%,var(--surface))}
+.ac-it.on{box-shadow:inset -3px 0 0 var(--chart)}
+.ac-none{padding:16px;text-align:center;color:var(--muted)}
+.ac-ft{flex:none;padding:5px 12px;border-top:1px solid var(--line);font-size:.74em;color:var(--muted);background:var(--surface2)}
 .pk .pk-box{position:relative}
 .pk .pk-box svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2;pointer-events:none}
 .pk input{padding-left:34px}
@@ -502,6 +542,9 @@ const ICON = {
   tax: '<path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M9.5 14.5l5-5M10 10h.01M14 14h.01"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   lease: '<path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-7h6v7M9 10h6"/>',
+  swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   clip: '<path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L14.8 7"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>'
@@ -700,7 +743,7 @@ const AF = {
 function datalist(name) { const f = AF[name]; return `<datalist id="dl-${name}">${S.idx.accs.filter(f).map(a => `<option value="${esc(a.code)} — ${esc(a.name)}"></option>`).join("")}</datalist>`; }
 function accInput(bind, cur, filter, scope = "d", extra = "") {
   const a = acc(cur);
-  return `<input class="accin" dir="rtl" data-acc="${filter}" data-scope="${scope}" data-bind="${bind}" value="${a ? esc(a.code + " — " + a.name) : ""}" placeholder="اكتب الكود أو اختر" autocomplete="off" ${extra}>`;
+  return `<div class="accwrap"><input class="accin" dir="rtl" data-acc="${filter}" data-scope="${scope}" data-bind="${bind}" value="${a ? esc(a.code + " — " + a.name) : ""}" placeholder="اكتب الكود أو اختر" autocomplete="off" ${extra}><button type="button" class="ac-lens" tabindex="-1" data-act="acLens" title="بحث (F3)"><svg viewBox="0 0 24 24">${ICON.search}</svg></button></div>`;
 }
 function resolveAcc(el) {
   const txt = el.value.trim(); const code = txt.split("—")[0].trim(); const f = AF[el.dataset.acc] || AF.any;
@@ -712,41 +755,85 @@ function resolveAcc(el) {
   el.classList.remove("bad"); el.value = a.code + " — " + a.name; return a.id;
 }
 
-/* ================= account suggestions for entry lines (RTL, full names) ================= */
-const AC = { el: null, hits: [], i: -1 };
-function acBox() { let b = document.getElementById("acSug"); if (!b) { b = document.createElement("div"); b.id = "acSug"; b.className = "ac-sug"; b.hidden = true; document.body.appendChild(b); b.addEventListener("mousedown", e => { const it = e.target.closest("[data-ac]"); e.preventDefault(); if (it) acPick(+it.dataset.ac); }); } return b; }
-function acShow(el, all) {
-  const f = AF[el.dataset.acc] || AF.any; const cur = acc(getPath(scopeObj(el.dataset.scope), el.dataset.bind));
-  const v = el.value.trim(); const q = all || (cur && v === cur.code + " — " + cur.name) ? "" : v.includes("—") ? v.split("—")[0].trim() : v;
-  AC.el = el; AC.nav = false; AC.hits = S.idx.accs.filter(a => f(a) && accMatches(a, q)).slice(0, 60); AC.i = AC.hits.length ? 0 : -1;
-  const b = acBox();
-  b.innerHTML = AC.hits.length ? AC.hits.map((a, k) => { const fl = a.fields || {}; const extra = [fl.empNo && "رقم وظيفي " + fl.empNo, fl.taxNo && "ض " + fl.taxNo].filter(Boolean).join(" · "); const p = acc(a.parentId);
-    return `<div class="ac-it${k === AC.i ? " on" : ""}" data-ac="${k}"><span class="code">${esc(a.code)}</span><div class="ac-nm"><b>${esc(a.name)}</b><small>${esc([p ? p.name : "", KINDS[a.kind] && a.kind !== "normal" ? KINDS[a.kind] : "", extra].filter(Boolean).join(" · "))}</small></div></div>`; }).join("") : `<div class="empty" style="padding:12px">لا توجد حسابات مطابقة</div>`;
-  const r = el.getBoundingClientRect(); const w = Math.min(Math.max(r.width, 440), innerWidth - 16);
+/* ================= searchable cells for entry lines: accounts (data-acc) and cost centres (data-cc) =================
+   the list opens on click / typing / the lens button; inside it a search box with a mode: all, by number (any part), by name */
+const AC = { el: null, hits: [], i: -1, mode: (() => { try { return localStorage.getItem("sanad.acMode") || "all"; } catch { return "all"; } })() };
+const isCcCell = el => el?.dataset?.cc !== undefined;
+function acItems(el) {
+  if (isCcCell(el)) { const t = el.dataset.cc; const cur = getPath(scopeObj(el.dataset.scope), el.dataset.bind);
+    return S.col.costCenters.filter(c => ccLvl(c) === 2 && (!t || c.type === t) && (c.show !== false || c.id === cur)).sort(ccSort).map(c => { const g = ccOf(c.parentId); return { id: c.id, code: c.code, name: c.name, sub: [g ? g.code + " — " + g.name : "", c.type === "general" ? "عمومي وإداري" : c.type === "operating" ? "تشغيلي" : ""].filter(Boolean).join(" · "), txt: (c.code + " " + c.name + " " + (g?.name || "")).toLowerCase() }; }); }
+  const f = AF[el.dataset.acc] || AF.any;
+  return S.idx.accs.filter(f).map(a => { const fl = a.fields || {}; const p = acc(a.parentId); return { id: a.id, code: a.code, name: a.name, sub: [p ? p.name : "", KINDS[a.kind] && a.kind !== "normal" ? KINDS[a.kind] : "", fl.empNo && "رقم وظيفي " + fl.empNo, fl.taxNo && "ض " + fl.taxNo].filter(Boolean).join(" · "), a }; });
+}
+function acMatch(it, q, mode) {
+  q = (q || "").trim().toLowerCase(); if (!q) return true;
+  if (mode === "code") return it.code.toLowerCase().includes(q) || (it.a?.fields?.empNo || "").includes(q);
+  if (mode === "name") { const n = it.name.toLowerCase(); return q.split(/\s+/).every(w => n.includes(w)); }
+  return it.a ? accMatches(it.a, q) : it.code.toLowerCase().startsWith(q) || q.split(/\s+/).every(w => it.txt.includes(w));
+}
+function acBox() {
+  let b = document.getElementById("acSug"); if (b) return b;
+  b = document.createElement("div"); b.id = "acSug"; b.className = "ac-sug"; b.hidden = true;
+  b.innerHTML = `<div class="ac-hd"><div class="ac-q"><svg viewBox="0 0 24 24">${ICON.search}</svg><input id="acQ" autocomplete="off" placeholder="بحث…"></div><div class="ac-modes" role="tablist">${[["all", "الكل"], ["code", "بالرقم"], ["name", "بالاسم"]].map(([k, l]) => `<button type="button" data-acm="${k}">${l}</button>`).join("")}</div></div><div class="ac-list"></div><div class="ac-ft"></div>`;
+  document.body.appendChild(b);
+  b.addEventListener("mousedown", e => { if (e.target.id === "acQ") return; e.preventDefault(); const m = e.target.closest("[data-acm]"); if (m) { AC.mode = m.dataset.acm; try { localStorage.setItem("sanad.acMode", AC.mode); } catch {} acFill(); (document.activeElement?.id === "acQ" ? $("#acQ") : AC.el)?.focus(); return; } const it = e.target.closest("[data-ac]"); if (it) acPick(+it.dataset.ac); });
+  const q = b.querySelector("#acQ");
+  q.addEventListener("input", () => acFill(q.value));
+  q.addEventListener("keydown", e => acKeys(e, q));
+  q.addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if (a !== AC.el && !a?.closest?.("#acSug")) acHide(); }, 120));
+  return b;
+}
+function acFill(q) {
+  const el = AC.el; if (!el) return; const b = acBox();
+  if (q === undefined) q = b.querySelector("#acQ").value || AC.q || "";
+  AC.q = q; const all = acItems(el); AC.hits = all.filter(it => acMatch(it, q, AC.mode)).slice(0, 80); AC.i = AC.hits.length ? 0 : -1;
+  b.querySelectorAll("[data-acm]").forEach(x => x.classList.toggle("on", x.dataset.acm === AC.mode));
+  b.querySelector("#acQ").placeholder = AC.mode === "code" ? (isCcCell(el) ? "رقم المركز أو جزء منه…" : "رقم الحساب أو جزء منه…") : AC.mode === "name" ? "الاسم أو جزء منه…" : "الرقم أو الاسم…";
+  const hl = t => { const w = (q || "").trim(); if (!w) return esc(t); const i = t.toLowerCase().indexOf(w.toLowerCase()); return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + w.length)) + "</mark>" + esc(t.slice(i + w.length)); };
+  b.querySelector(".ac-list").innerHTML = AC.hits.length ? AC.hits.map((it, k) => `<div class="ac-it${k === AC.i ? " on" : ""}" data-ac="${k}"><span class="code">${AC.mode !== "name" ? hl(it.code) : esc(it.code)}</span><div class="ac-nm"><b>${AC.mode !== "code" ? hl(it.name) : esc(it.name)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</div></div>`).join("") : `<div class="ac-none">لا توجد نتائج${q ? ` لـ "${esc(q)}"` : ""}</div>`;
+  b.querySelector(".ac-ft").textContent = `${AC.hits.length}${AC.hits.length === 80 ? "+" : ""} من ${all.length} · ↑↓ للتنقل · Enter للاختيار · Esc للإغلاق`;
+}
+function acShow(el, all, focusSearch) {
+  const cur = getPath(scopeObj(el.dataset.scope), el.dataset.bind); const items = null;
+  const v = el.value.trim(); const curTxt = (() => { if (!cur) return ""; if (isCcCell(el)) { const c = ccOf(cur); return c ? c.code + " — " + c.name : ""; } const a = acc(cur); return a ? a.code + " — " + a.name : ""; })();
+  const q = all || v === curTxt ? "" : v.includes("—") ? v.split("—")[0].trim() : v;
+  AC.el = el; AC.nav = false; const b = acBox(); b.querySelector("#acQ").value = focusSearch ? "" : q; acFill(focusSearch ? "" : q);
+  const r = el.getBoundingClientRect(); const w = Math.min(Math.max(r.width, 460), innerWidth - 16);
   b.style.width = w + "px"; b.style.right = Math.max(8, innerWidth - r.right) + "px";
-  const below = innerHeight - r.bottom; b.style.maxHeight = Math.max(160, Math.min(360, below > 200 ? below - 12 : r.top - 12)) + "px";
-  if (below > 200 || below > r.top) { b.style.top = r.bottom + 4 + "px"; b.style.bottom = ""; } else { b.style.bottom = innerHeight - r.top + 4 + "px"; b.style.top = ""; }
-  b.hidden = false;
+  const below = innerHeight - r.bottom; b.style.maxHeight = Math.max(220, Math.min(430, below > 260 ? below - 12 : r.top - 12)) + "px";
+  if (below > 260 || below > r.top) { b.style.top = r.bottom + 4 + "px"; b.style.bottom = ""; } else { b.style.bottom = innerHeight - r.top + 4 + "px"; b.style.top = ""; }
+  b.hidden = false; if (focusSearch) setTimeout(() => b.querySelector("#acQ").focus(), 0);
 }
 function acHide() { const b = document.getElementById("acSug"); if (b) b.hidden = true; AC.el = null; AC.i = -1; }
 function acMark() { const b = acBox(); b.querySelectorAll(".ac-it").forEach((x, k) => x.classList.toggle("on", k === AC.i)); b.querySelector(".ac-it.on")?.scrollIntoView({ block: "nearest" }); }
-function acPick(k) { const a = AC.hits[k], el = AC.el; if (!a || !el) return; el.value = a.code + " — " + a.name; acHide(); el.dispatchEvent(new Event("change", { bubbles: true })); }
+function acPick(k) { const it = AC.hits[k], el = AC.el; if (!it || !el) return; el.value = it.code + " — " + it.name; acHide(); el.focus(); el.dispatchEvent(new Event("change", { bubbles: true })); }
+function acKeys(e, src) {
+  const el = AC.el; if (!el) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (AC.hits.length) { AC.i = (AC.i + (e.key === "ArrowDown" ? 1 : -1) + AC.hits.length) % AC.hits.length; AC.nav = true; acMark(); } }
+  else if (e.key === "Enter") { const typed = src.value.trim(); const exact = src === el && acItems(el).find(it => it.code === typed.split("—")[0].trim()); if (AC.i >= 0 && (AC.nav || !exact || src !== el)) { e.preventDefault(); e.stopPropagation(); acPick(AC.i); } else acHide(); }
+  else if (e.key === "Escape") { e.preventDefault(); const x = AC.el; acHide(); x?.focus(); }
+  else if (e.key === "Tab") { if (AC.i >= 0 && (src !== el || (el.value.trim() && !acItems(el).some(it => it.code === el.value.trim().split("—")[0].trim())))) el.value = AC.hits[AC.i].code + " — " + AC.hits[AC.i].name; if (src !== el) { e.preventDefault(); const x = el; acHide(); x.focus(); x.dispatchEvent(new Event("change", { bubbles: true })); } else acHide(); }
+}
 /* the list opens when the field is clicked or typed in – not on focus, so it stays closed after a choice re-renders the line */
 document.addEventListener("mousedown", e => { const el = e.target; if (el.classList?.contains("accin") && !el.disabled) setTimeout(() => { if (document.activeElement === el) { acShow(el, true); try { el.select(); } catch {} } }, 0); });
-document.addEventListener("input", e => { if (e.target.classList?.contains("accin")) acShow(e.target); });
-document.addEventListener("focusout", e => { if (e.target.classList?.contains("accin")) setTimeout(() => { if (document.activeElement !== AC.el) acHide(); }, 120); });
+document.addEventListener("input", e => { if (e.target.classList?.contains("accin")) { acShow(e.target); } });
+document.addEventListener("focusout", e => { if (e.target.classList?.contains("accin")) setTimeout(() => { const a = document.activeElement; if (a !== AC.el && !a?.closest?.("#acSug")) acHide(); }, 120); });
 document.addEventListener("keydown", e => {
   const el = e.target; if (!el.classList?.contains("accin")) return;
   if ((e.key === "ArrowDown" || e.key === "F4") && (!AC.el || document.getElementById("acSug")?.hidden)) { e.preventDefault(); acShow(el, true); return; }
+  if (e.key === "F3") { e.preventDefault(); acShow(el, true, true); return; }
   if (!AC.el || document.getElementById("acSug")?.hidden) return;
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (AC.hits.length) { AC.i = (AC.i + (e.key === "ArrowDown" ? 1 : -1) + AC.hits.length) % AC.hits.length; AC.nav = true; acMark(); } }
-  else if (e.key === "Enter") { const typed = el.value.trim(); const exact = S.idx.byCode.get(typed.split("—")[0].trim()); const ok = exact && exact.code === typed && (AF[el.dataset.acc] || AF.any)(exact); if (AC.i >= 0 && (AC.nav || !ok)) { e.preventDefault(); e.stopPropagation(); acPick(AC.i); } else acHide(); }
-  else if (e.key === "Escape") acHide();
-  else if (e.key === "Tab") { if (AC.i >= 0 && el.value.trim() && !S.idx.byCode.get(el.value.trim().split("—")[0].trim())) el.value = AC.hits[AC.i].code + " — " + AC.hits[AC.i].name; acHide(); }
+  acKeys(e, el);
 }, true);
 window.addEventListener("scroll", e => { if (AC.el && !e.target.closest?.("#acSug")) acHide(); }, true);
 window.addEventListener("resize", acHide);
-document.addEventListener("mousedown", e => { if (AC.el && !e.target.closest("#acSug") && !e.target.classList?.contains("accin")) acHide(); }, true);
+document.addEventListener("mousedown", e => { if (AC.el && !e.target.closest("#acSug") && !e.target.classList?.contains("accin") && !e.target.closest(".ac-lens")) acHide(); }, true);
+function resolveCc(el) {
+  const txt = el.value.trim(); if (!txt) { el.classList.remove("bad"); return ""; }
+  const code = txt.split("—")[0].trim(); const it = acItems(el).find(x => x.code === code || x.code + " — " + x.name === txt);
+  if (!it) { el.classList.add("bad"); toast(`مركز التكلفة "${code}" غير موجود أو غير متاح لهذا الحساب`, true); return ""; }
+  el.classList.remove("bad"); el.value = it.code + " — " + it.name; return it.id;
+}
 
 /* ================= account search picker (reports) ================= */
 function picker(key, bind, cur, filter = "any", ph = "ابحث بالكود أو الاسم أو الرقم الوظيفي/الضريبي…", scope = "f") {
@@ -845,6 +932,7 @@ function onBind(ev) {
   const el = ev.target; if (!el.dataset || !el.dataset.bind) return;
   const o = scopeObj(el.dataset.scope); if (!o) return;
   if (el.dataset.acc) { if (ev.type !== "change") return; setPath(o, el.dataset.bind, resolveAcc(el)); }
+  else if (isCcCell(el)) { if (ev.type !== "change") return; setPath(o, el.dataset.bind, resolveCc(el)); }
   else setPath(o, el.dataset.bind, el.type === "checkbox" ? el.checked : el.value);
   if (ev.type === "change" && el.dataset.re !== undefined) {
     const hook = el.dataset.re; if (hook && HOOK[hook]) HOOK[hook](el, o);
@@ -855,6 +943,7 @@ function onBind(ev) {
 document.addEventListener("keydown", e => { const el = e.target; if (e.key === "Enter" && el.tagName === "INPUT" && el.dataset?.re !== undefined && !el.classList.contains("pk-in")) { e.preventDefault(); el.dispatchEvent(new Event("change", { bubbles: true })); } });
 document.addEventListener("input", onBind);
 document.addEventListener("change", onBind);
+ACT.acLens = btn => { const el = btn.parentElement.querySelector(".accin"); if (!el || el.disabled) return; if (AC.el === el && !acBox().hidden) return acHide(); el.focus(); acShow(el, true, true); };
 ACT.go = el => go(el.dataset.v, el.dataset.id ? { id: el.dataset.id } : {});
 ACT.tgl = el => { S.open[el.dataset.g] = !S.open[el.dataset.g]; renderSide(); };
 ACT.toggleSide = () => { const s = $("#side"); if (document.body.classList.contains("pinned") && innerWidth > 900) { const p = prefs(); p.pin = false; savePrefs(p); closeSide(); renderSide(); return; } const show = !s.classList.contains("show"); s.classList.toggle("show", show); $("#scrim").hidden = !show; };
@@ -1268,7 +1357,7 @@ function accForm(m) {
     <label class="fld s2"><span>مركز التكلفة <i>*</i></span><select data-scope="md" data-bind="d.asset.cc" ${booked ? "disabled" : ""}>${ccOptions(d.asset.cc, null, "— اختر —")}</select></label>
     <label class="fld s2"><span>اختيار المسؤول من الموظفين</span><select data-scope="md" data-bind="d.asset._emp" data-re="assetEmp">${opt(S.idx.accs.filter(a => a.kind === "employee" && isLeaf(a)).map(a => [a.id, a.name + (a.fields?.empNo ? " — " + a.fields.empNo : "")]), "", "— اختر موظفاً لتعبئة الاسم والرقم الوظيفي —")}</select></label>
     <label class="fld"><span>المسؤول عن الأصل</span><input data-scope="md" data-bind="d.asset.owner" value="${esc(d.asset.owner || "")}"></label>
-    <label class="fld"><span>الرقم الوظيفي للمسؤول</span><input class="ltr" data-scope="md" data-bind="d.asset.ownerEmp" value="${esc(d.asset.ownerEmp || "")}"></label>
+    <label class="fld"><span>الرقم الوظيفي للمسؤول</span><input class="ltr" data-scope="md" data-bind="d.asset.ownerEmp" data-re="assetEmpNo" value="${esc(d.asset.ownerEmp || "")}"></label>
     <label class="fld"><span>الموقع</span><input data-scope="md" data-bind="d.asset.location" value="${esc(d.asset.location || "")}"></label>
     <label class="fld"><span>الرقم التسلسلي</span><input class="ltr" data-scope="md" data-bind="d.asset.serial" value="${esc(d.asset.serial)}"></label>
     <label class="fld"><span>كود الأصل (اختياري)</span><input class="ltr" data-scope="md" data-bind="d.asset.tag" value="${esc(d.asset.tag)}"></label></div>
@@ -1277,7 +1366,12 @@ function accForm(m) {
     ${cat ? (cat.depreciable === false ? `<div class="info">هذه الفئة غير قابلة للإهلاك.</div>` : `<div class="info">من إعدادات الفئة: مجمع الإهلاك ← ${esc(accLabel(acc(cat.accDep)))}. مصروف الإهلاك ← ${esc(accLabel(acc(cat.expGeneral)))} إذا كان مركز التكلفة عمومياً، أو ${esc(accLabel(acc(cat.expOperating)))} إذا كان تشغيلياً. العمر الافتراضي للفئة ${num(cat.lifeY)} سنة${num(cat.lifeM) ? " و" + num(cat.lifeM) + " شهر" : ""}.</div>`) : ""}
     ${booked ? `<div class="info">سُجِّل على هذا الأصل إهلاك بقيمة ${fmt(booked)}، لذا أصبحت الفئة والعمر ومركز التكلفة غير قابلة للتعديل. لتغيير مركز التكلفة استخدم "تغيير مركز التكلفة" من سجل الأصول.</div>` : ""}` : ""}`;
 }
-HOOK.assetEmp = (el, m) => { const e = acc(m.d.asset._emp); if (e) { m.d.asset.owner = e.name; m.d.asset.ownerEmp = e.fields?.empNo || ""; if (!m.d.asset.cc && ccOf(e.fields?.dept)) m.d.asset.cc = e.fields.dept; } m.d.asset._emp = ""; };
+/* choosing the responsible employee (from the list or by employee number) always moves the asset to that employee's department */
+const assetTakeEmp = (m, e) => { m.d.asset.owner = e.name; m.d.asset.ownerEmp = e.fields?.empNo || ""; const dc = ccOf(e.fields?.dept); if (!dc || m.d.asset.cc === dc.id) return;
+  if (m.id && bookedDep(m.id)) return toast(`لم يُغيَّر مركز التكلفة لأن الأصل عليه إهلاك مسجل؛ مركز تكلفة الموظف: ${dc.code} — ${dc.name}`, true);
+  m.d.asset.cc = dc.id; toast(`مركز التكلفة أصبح ${dc.code} — ${dc.name} (إدارة الموظف)`); };
+HOOK.assetEmp = (el, m) => { const e = acc(m.d.asset._emp); if (e) assetTakeEmp(m, e); m.d.asset._emp = ""; };
+HOOK.assetEmpNo = (el, m) => { const n = (m.d.asset.ownerEmp || "").trim(); if (!n) return; const e = S.idx.accs.find(a => a.kind === "employee" && (a.fields?.empNo || "") === n); if (e) assetTakeEmp(m, e); };
 ACT.asSupClr = () => { const m = scopeObj("md"); if (!m?.d?.asset) return; m.d.asset.supplier = ""; m.d.asset._supClr = true; renderModal(); };
 HOOK.assetCat = (el, m) => { const c = catOf(m.d.asset.cat); if (c && !m.id) { m.d.asset.lifeY = String(c.depreciable === false ? 0 : num(c.lifeY)); m.d.asset.lifeM = String(c.depreciable === false ? 0 : num(c.lifeM)); } };
 HOOK.accKind = (el, m) => { const d = m.d; if (!d._showTouched) { const l = showDef({ kind: d.kind }); for (const k of Object.keys(SHOWK)) d["show_" + k] = l.includes(k); } };
@@ -1987,8 +2081,9 @@ const BUILD = {};
 const newJvLine = () => ({ accountId: "", desc: "", currency: BASE(), rate: 1, fcDr: "", fcCr: "", cc: "", assetId: "" });
 /* cost-center select: enabled only when the account is linked to cost centers */
 function ccSelect(bind, cur, a, extra = "") {
-  if (!a || !ccOk(a)) return `<select disabled title="الحساب غير مرتبط بمراكز التكلفة"><option>—</option></select>`;
-  return `<select data-bind="${bind}" ${extra}>${ccOptions(cur, ["general", "operating"].includes(a.expClass) ? a.expClass : null)}</select>`;
+  if (!a || !ccOk(a)) return `<input class="cc-off" disabled value="—" title="الحساب غير مرتبط بمراكز التكلفة">`;
+  const c = ccOf(cur); const t = ["general", "operating"].includes(a.expClass) ? a.expClass : "";
+  return `<div class="accwrap cc"><input class="accin ccin" dir="rtl" data-cc="${t}" data-bind="${bind}" value="${c ? esc(c.code + " — " + c.name) : ""}" placeholder="اكتب أو اختر المركز" autocomplete="off" ${extra}><button type="button" class="ac-lens" tabindex="-1" data-act="acLens" title="بحث (F3)"><svg viewBox="0 0 24 24">${ICON.search}</svg></button></div>`;
 }
 function jvView(kind) {
   const ast = kind === "AST"; const flt = ast ? "ast" : "jv"; const nm = ast ? "قيد أصول" : "قيد يومية";
@@ -2010,7 +2105,7 @@ function jvView(kind) {
         <td class="n" data-cell="bd${i}">${fmtZ(num(l.fcDr) * num(l.rate || 1))}</td><td class="n" data-cell="bc${i}">${fmtZ(num(l.fcCr) * num(l.rate || 1))}</td>
         <td>${ccSelect(`lines.${i}.cc`, l.cc, a)}</td><td>${taxCell(i, l, a, num(l.fcDr) || num(l.fcCr))}</td>
         <td>${a?.kind === "accDep" ? `<select data-bind="lines.${i}.assetId">${opt(assetsList().filter(x => catOf(x.asset?.cat)?.accDep === a.id).map(x => [x.id, x.code + " — " + x.name]), l.assetId, "— الأصل —")}</select>` : '<span class="muted">—</span>'}</td>
-        <td><button class="btn sm dng" data-act="lineDel" data-i="${i}" aria-label="حذف السطر">×</button></td></tr>`; }).join("")}
+        <td><div class="ln-acts"><button class="btn sm ln-cp" data-act="lineCopy" data-i="${i}" title="نسخ السطر" aria-label="نسخ السطر">${ico("copy")}</button><button class="btn sm ln-del" title="حذف السطر" data-act="lineDel" data-i="${i}" aria-label="حذف السطر">${ico("trash")}</button></div></td></tr>`; }).join("")}
       <tr class="tot"><td></td><td colspan="6"><button class="btn sm" data-act="lineAdd">+ سطر</button> <span class="muted" style="margin-right:12px" data-cell="diff">${t.diff ? "الفرق: " + fmt(t.diff) : '<span class="pill ok">متوازن</span>'}</span></td><td class="n" data-cell="td">${fmt(t.dr)}</td><td class="n" data-cell="tc">${fmt(t.cr)}</td><td colspan="4"></td></tr>
       </tbody></table></div><div class="info">${ast ? "يُستخدم قيد الأصول لتسجيل الحركات على الأصول الثابتة ومجمعات الإهلاك ومصروفات الإهلاك (كالاستبعاد والبيع والتسويات). لا تظهر هذه الحسابات في قيد اليومية العادي، ويجب تحديد الأصل في كل سطر على حساب مجمع الإهلاك." : "لا يقبل قيد اليومية حسابات البنوك ولا حسابات الأصول والإهلاك؛ إذ تُسجَّل حركة البنوك من سندات القبض والصرف والمطابقة البنكية، وحركة الأصول من شاشة قيد الأصول."}</div>${formFooter(d)}</div>`;
     },
@@ -2054,6 +2149,7 @@ const taxFits = (t, a) => { const dir = taxDir(a); return !dir || taxUse(t) === 
 const dropBadTax = (l, a) => { if (l.tx?.length) l.tx = a?.taxable ? l.tx.filter(t => t?.id && taxOf(t.id) && taxFits(taxOf(t.id), a)) : []; };
 HOOK.jvAcc = (el, d) => { const l = d.lines[lineIdx(el)]; dropBadTax(l, acc(l.accountId)); const a = acc(l.accountId); const cc = ccOf(l.cc); if (!ccOk(a) || (cc && ["general", "operating"].includes(a?.expClass) && cc.type !== a.expClass)) l.cc = ""; if (a?.kind !== "accDep") l.assetId = ""; };
 ACT.lineAdd = () => { const d = S.draft; d.lines.push(d.kind === "JV" || d.kind === "AST" ? newJvLine() : d.kind === "SI" ? newSiLine() : d.kind === "PI" ? newPiLine() : newVLine()); render(); };
+ACT.lineCopy = el => { const d = S.draft; const i = +el.dataset.i; const src = d.lines[i]; if (!src) return; const c = clone(src); delete c.instrument; delete c.id; delete c.refInstNo; d.lines.splice(i + 1, 0, c); render(); toast("تم نسخ السطر " + (i + 1) + " أسفله"); };
 ACT.lineDel = el => { const d = S.draft; if (d.lines.length <= 1) return; d.lines.splice(+el.dataset.i, 1); render(); };
 BUILD.JV = d => ({
   kind: d.kind, jt: d.jt, date: d.date, desc: d.desc || "", ref: d.ref || "",
@@ -2101,7 +2197,7 @@ function voucherView(kind) {
       ${d.lines.map((l, i) => { const a = acc(l.accountId); const bk = a?.kind === "bankSub"; return `<tr><td class="muted">${i + 1}</td><td>${accInput(`lines.${i}.accountId`, l.accountId, kind.toLowerCase(), "d", 'data-re="vAcc"')}</td>
         <td>${bk ? `<div style="display:flex;gap:4px;min-width:420px"><select data-bind="lines.${i}.bank" data-re>${bankOptions(l.bank)}</select><select data-bind="lines.${i}.bankAcc">${baOptions(l.bank, l.bankAcc)}</select><input class="ltr" style="width:110px" placeholder="رقم المستند" data-bind="lines.${i}.docNo" value="${esc(l.docNo)}"></div>` : '<span class="muted">—</span>'}</td>
         <td><input type="number" step="any" style="width:120px" data-bind="lines.${i}.dr" value="${esc(l.dr)}" ${num(l.cr) || (i === 0 && isR) ? "disabled" : ""} ${i === 0 && isR ? 'title="السطر الأول في سند القبض دائن"' : ""}></td><td><input type="number" step="any" style="width:120px" data-bind="lines.${i}.cr" value="${esc(l.cr)}" ${num(l.dr) || (i === 0 && !isR) ? "disabled" : ""} ${i === 0 && !isR ? 'title="السطر الأول في سند الصرف مدين"' : ""}></td>
-        <td>${ccSelect(`lines.${i}.cc`, l.cc, a)}</td><td>${taxCell(i, l, a, num(l.dr) || num(l.cr))}</td><td><input data-bind="lines.${i}.desc" value="${esc(l.desc)}"></td><td><button class="btn sm dng" data-act="lineDel" data-i="${i}" aria-label="حذف">×</button></td></tr>`; }).join("")}
+        <td>${ccSelect(`lines.${i}.cc`, l.cc, a)}</td><td>${taxCell(i, l, a, num(l.dr) || num(l.cr))}</td><td><input data-bind="lines.${i}.desc" value="${esc(l.desc)}"></td><td><div class="ln-acts"><button class="btn sm ln-cp" data-act="lineCopy" data-i="${i}" title="نسخ السطر" aria-label="نسخ السطر">${ico("copy")}</button><button class="btn sm ln-del" title="حذف السطر" data-act="lineDel" data-i="${i}" aria-label="حذف">${ico("trash")}</button></div></td></tr>`; }).join("")}
       <tr class="tot"><td></td><td colspan="2"><button class="btn sm" data-act="lineAdd">+ سطر</button></td><td class="n" data-cell="tdr">${fmt(t.dr)}</td><td class="n" data-cell="tcr">${fmt(t.cr)}</td><td colspan="4" data-cell="vdiff">${t.diff ? `<span class="pill bad">الفرق عن المبلغ: ${fmt(t.diff)}</span>` : '<span class="pill ok">مطابق للمبلغ</span>'}</td></tr></tbody></table></div>
       ${formFooter(d)}</div>`;
     },
@@ -2179,7 +2275,7 @@ V.pi = {
       ${sp ? `<div class="acc-head" style="margin:12px 0 0"><div><span>كود المورد</span><b class="ltr">${esc(sp.code)}</b></div><div class="grow"><span>اسم المورد</span><b>${esc(sp.name)}</b>${f.address ? `<small>${esc(f.address)}</small>` : ""}</div><div><span>الرقم الضريبي</span><b class="ltr">${esc(f.taxNo || "—")}</b></div><div><span>السجل التجاري</span><b class="ltr">${esc(f.cr || "—")}</b></div></div>${!f.taxNo ? `<div class="warnbox">لم يُسجَّل رقم ضريبي لهذا المورد في شجرة الحسابات، ولن يظهر في تقرير الضرائب.</div>` : ""}` : ""}</div>
     <div class="card"><h2>بنود الفاتورة</h2><div class="tbl-wrap"><table class="lines"><thead><tr><th>#</th><th style="min-width:250px">الحساب (مصروف / مخزون / أصل)</th><th style="min-width:170px">البيان</th><th>المبلغ قبل الضريبة</th><th style="min-width:160px">مركز التكلفة</th><th>الضريبة</th><th class="n">الإجمالي</th><th></th></tr></thead><tbody>
     ${d.lines.map((l, i) => { const a = acc(l.accountId); const x = taxSplit(l, a, num(l.amt)); return `<tr><td class="muted">${i + 1}</td><td>${accInput(`lines.${i}.accountId`, l.accountId, "pi", "d", 'data-re="jvAcc"')}</td><td><input data-bind="lines.${i}.desc" value="${esc(l.desc)}"></td>
-      <td><input type="number" step="any" style="width:130px" data-bind="lines.${i}.amt" data-re value="${esc(l.amt)}"></td><td>${ccSelect(`lines.${i}.cc`, l.cc, a)}</td><td>${taxCell(i, l, a, num(l.amt))}</td><td class="n">${fmt(r2(num(l.amt) + x.same - x.opp))}</td><td><button class="btn sm dng" data-act="lineDel" data-i="${i}" aria-label="حذف">×</button></td></tr>`; }).join("")}
+      <td><input type="number" step="any" style="width:130px" data-bind="lines.${i}.amt" data-re value="${esc(l.amt)}"></td><td>${ccSelect(`lines.${i}.cc`, l.cc, a)}</td><td>${taxCell(i, l, a, num(l.amt))}</td><td class="n">${fmt(r2(num(l.amt) + x.same - x.opp))}</td><td><div class="ln-acts"><button class="btn sm ln-cp" data-act="lineCopy" data-i="${i}" title="نسخ السطر" aria-label="نسخ السطر">${ico("copy")}</button><button class="btn sm ln-del" title="حذف السطر" data-act="lineDel" data-i="${i}" aria-label="حذف">${ico("trash")}</button></div></td></tr>`; }).join("")}
     <tr><td></td><td colspan="2"><button class="btn sm" data-act="lineAdd">+ بند</button></td><td colspan="5"></td></tr></tbody></table></div>
     <table class="tots" style="width:min(420px,100%);margin:14px 0 0 auto"><tbody>
       <tr><td>الإجمالي قبل الضريبة</td><td class="n">${fmt(t.net)}</td></tr><tr><td>ضرائب مضافة (قيمة مضافة)</td><td class="n">${fmt(t.add)}</td></tr><tr><td>ضرائب مخصومة (خصم من المنبع)</td><td class="n">${fmt(t.ded)}</td></tr>
@@ -2324,7 +2420,7 @@ V.si = {
       <label class="fld"><span>ضريبة القيمة المضافة %</span><input type="number" step="any" data-bind="vat" value="${esc(d.vat)}"></label></div>
       ${c ? `<div class="info">العنوان: ${esc(c.fields?.address || "—")} · رقم التسجيل الضريبي: ${esc(c.fields?.taxNo || "—")} · السجل التجاري: ${esc(c.fields?.cr || "—")}${!c.fields?.taxNo ? " — البيانات الضريبية للعميل غير مكتملة؛ يرجى استكمالها من شجرة الحسابات لتظهر في الفاتورة." : ""}</div>` : ""}</div>
     <div class="card"><div class="tbl-wrap"><table class="lines"><thead><tr><th>#</th><th>كود الصنف</th><th style="min-width:200px">الوصف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة</th><th>الخصم</th><th class="n">الصافي</th><th style="min-width:220px">حساب الإيراد</th><th style="min-width:150px">مركز التكلفة</th><th></th></tr></thead><tbody>
-    ${d.lines.map((l, i) => `<tr><td class="muted">${i + 1}</td><td><input class="ltr" style="width:90px" data-bind="lines.${i}.code" value="${esc(l.code)}"></td><td><input data-bind="lines.${i}.desc" value="${esc(l.desc)}"></td><td><input style="width:80px" data-bind="lines.${i}.unit" value="${esc(l.unit)}"></td><td><input type="number" step="any" style="width:80px" data-bind="lines.${i}.qty" value="${esc(l.qty)}"></td><td><input type="number" step="any" style="width:110px" data-bind="lines.${i}.price" value="${esc(l.price)}"></td><td><input type="number" step="any" style="width:90px" data-bind="lines.${i}.disc" value="${esc(l.disc)}"></td><td class="n" data-cell="v${i}">${fmtZ(siLineNet(l))}</td><td>${accInput(`lines.${i}.accountId`, l.accountId, "revenue", "d", "data-re")}</td><td>${ccSelect(`lines.${i}.cc`, l.cc, acc(l.accountId))}</td><td><button class="btn sm dng" data-act="lineDel" data-i="${i}" aria-label="حذف">×</button></td></tr>`).join("")}
+    ${d.lines.map((l, i) => `<tr><td class="muted">${i + 1}</td><td><input class="ltr" style="width:90px" data-bind="lines.${i}.code" value="${esc(l.code)}"></td><td><input data-bind="lines.${i}.desc" value="${esc(l.desc)}"></td><td><input style="width:80px" data-bind="lines.${i}.unit" value="${esc(l.unit)}"></td><td><input type="number" step="any" style="width:80px" data-bind="lines.${i}.qty" value="${esc(l.qty)}"></td><td><input type="number" step="any" style="width:110px" data-bind="lines.${i}.price" value="${esc(l.price)}"></td><td><input type="number" step="any" style="width:90px" data-bind="lines.${i}.disc" value="${esc(l.disc)}"></td><td class="n" data-cell="v${i}">${fmtZ(siLineNet(l))}</td><td>${accInput(`lines.${i}.accountId`, l.accountId, "revenue", "d", "data-re")}</td><td>${ccSelect(`lines.${i}.cc`, l.cc, acc(l.accountId))}</td><td><div class="ln-acts"><button class="btn sm ln-cp" data-act="lineCopy" data-i="${i}" title="نسخ السطر" aria-label="نسخ السطر">${ico("copy")}</button><button class="btn sm ln-del" title="حذف السطر" data-act="lineDel" data-i="${i}" aria-label="حذف">${ico("trash")}</button></div></td></tr>`).join("")}
     <tr><td></td><td colspan="6"><button class="btn sm" data-act="lineAdd">+ صنف</button> إجمالي قبل الخصم</td><td class="n" data-cell="gross">${fmt(t.gross)}</td><td colspan="3"></td></tr>
     <tr><td></td><td colspan="6">إجمالي الخصم</td><td class="n" data-cell="disc">${fmt(t.disc)}</td><td colspan="3"></td></tr>
     <tr><td></td><td colspan="6">ضريبة القيمة المضافة</td><td class="n" data-cell="vat">${fmt(t.vat)}</td><td colspan="3"></td></tr>
@@ -2828,29 +2924,52 @@ V.assetReg = {
     const list = assetsList().filter(a => (f.st === "all" || (f.st === "active" ? !a.asset?.closed : a.asset?.closed)) && (!f.cat || a.asset?.cat === f.cat) && (!f.sub || a.asset?.sub === f.sub) && (!f.owner || ownKey(a) === f.owner) && (!f.sup || assetSup(a) === f.sup)
       && (!q || [a.code, a.name, a.asset?.tag, a.asset?.serial, a.asset?.owner, a.asset?.ownerEmp, a.asset?.location, a.asset?.specs, acc(assetSup(a))?.name, ...Object.values(a.asset?.extra || {})].some(x => String(x || "").toLowerCase().includes(q))));
     const T = { opC: 0, add: 0, disp: 0, clC: 0, opA: 0, dep: 0, red: 0, clA: 0, nbv: 0 };
-    const rows = list.map(a => {
-      let opC = 0, add = 0, disp = 0; for (const x of S.idx.byAcc.get(a.id) || []) { if (x.date < f.from) opC += x.dr - x.cr; else if (x.date <= f.to) { add += x.dr; disp += x.cr; } }
-      const clC = r2(opC + add - disp); const ad = adMoves(a, f.from, f.to); const nbv = r2(clC - ad.close);
-      const acq = acquisitions(a); const cc = ccOf(ccAt(a, f.to)); const cat = catOf(a.asset?.cat);
-      Object.entries({ opC, add, disp, clC, opA: ad.op, dep: ad.dep, red: ad.red, clA: ad.close, nbv }).forEach(([k, v]) => (T[k] += v));
-      return `<tr><td><span class="code">${esc(a.code)}</span><br>${esc(a.name)}${a.asset?.tag ? ` <span class="pill">${esc(a.asset.tag)}</span>` : ""}${a.asset?.owner || a.asset?.ownerEmp ? `<br><small class="muted">المسؤول: ${esc(a.asset.owner || "")}${a.asset.ownerEmp ? " (" + esc(a.asset.ownerEmp) + ")" : ""}</small>` : ""}${assetSup(a) ? `<br><small class="muted">المورد: ${esc(acc(assetSup(a))?.name || "")}</small>` : ""}<div style="margin-top:5px"><button class="btn sm" data-act="assetInfo" data-id="${a.id}">${ico("doc")}البيانات</button></div></td><td>${esc(cat?.name || "")}<br><span class="muted">${esc(a.asset?.sub || "")}</span></td><td>${esc(cc?.name || "—")}</td><td class="n">${esc(acq[0]?.date || "—")}</td><td>${lifeM(a) ? num(a.asset.lifeY) + " سنة" + (num(a.asset.lifeM) ? " و" + num(a.asset.lifeM) + " شهر" : "") : "بدون إهلاك"}</td>
-        <td class="n">${fmtS(opC)}</td><td class="n">${fmtS(add)}</td><td class="n">${fmtS(disp)}</td><td class="n">${fmtS(clC)}</td><td class="n">${fmtS(ad.op)}</td><td class="n">${fmtS(ad.dep)}</td><td class="n">${fmtS(ad.red)}</td><td class="n">${fmtS(ad.close)}</td><td class="n"><b>${fmtS(nbv)}</b></td>
-        <td>${a.asset?.closed ? '<span class="pill bad">مقفل</span>' : nbv === 1 && clC > 0 ? '<span class="pill acc">مُهلك بالكامل</span>' : '<span class="pill ok">نشط</span>'}</td>
-        <td><div class="acts">${can("master") ? `<button class="btn sm" data-act="accEdit" data-id="${a.id}">تعديل</button>` : ""}${can("assets") && !a.asset?.closed ? `<button class="btn sm" data-act="ccChange" data-id="${a.id}">تغيير مركز التكلفة</button><button class="btn sm" data-act="assetClose" data-id="${a.id}">إقفال</button>` : ""}</div></td></tr>`;
-    });
-    return `<div class="card"><div class="bar">
-      <label class="fld"><span>من</span><input type="date" data-scope="f" data-bind="from" data-re value="${esc(f.from)}"></label><label class="fld"><span>إلى</span><input type="date" data-scope="f" data-bind="to" data-re value="${esc(f.to)}"></label>
+    const data = list.sort((p, q) => p.code.localeCompare(q.code, "en")).map(a => { const v = assetVals(a, f.from, f.to); for (const k in T) T[k] += v[k]; return { a, v }; });
+    const st = (a, v) => (a.asset?.closed ? '<span class="pill bad">مقفل</span>' : v.nbv === 1 && v.clC > 0 ? '<span class="pill acc">مُهلك بالكامل</span>' : '<span class="pill ok">نشط</span>');
+    const ib = (act, id, icon, t, cls = "") => `<button class="btn sm ib ${cls}" data-act="${act}" data-id="${id}" title="${t}" aria-label="${t}">${ico(icon)}</button>`;
+    const rows = data.map(({ a, v }) => { const x = a.asset || {}; const cat = catOf(x.cat); const cc = ccOf(ccAt(a, f.to)); const sp = acc(assetSup(a));
+      return `<tr><td class="code">${esc(a.code)}</td><td class="ar-nm"><b>${esc(a.name)}</b>${x.tag || x.serial ? `<small>${[x.tag && "كود " + esc(x.tag), x.serial && "S/N " + esc(x.serial)].filter(Boolean).join(" · ")}</small>` : ""}</td>
+        <td>${esc(cat?.name || "")}${x.sub ? `<small class="muted d">${esc(x.sub)}</small>` : ""}</td><td>${x.owner ? esc(x.owner) : '<span class="muted">—</span>'}${x.ownerEmp ? `<small class="muted d ltr">${esc(x.ownerEmp)}</small>` : ""}</td>
+        <td>${cc ? `${esc(cc.name)}<small class="muted d ltr">${esc(cc.code)}</small>` : "—"}</td><td>${sp ? esc(sp.name) : '<span class="muted">—</span>'}</td><td class="n">${esc(v.acq || "—")}</td><td class="n">${v.life}</td>
+        <td class="n">${fmtS(v.opC)}</td><td class="n">${fmtS(v.add)}</td><td class="n">${fmtS(v.disp)}</td><td class="n b">${fmtS(v.clC)}</td><td class="n">${fmtS(v.opA)}</td><td class="n">${fmtS(v.dep)}</td><td class="n">${fmtS(v.red)}</td><td class="n b">${fmtS(v.clA)}</td><td class="n nbv"><b>${fmtS(v.nbv)}</b></td>
+        <td>${st(a, v)}</td><td><div class="ib-row">${ib("assetInfo", a.id, "doc", "بطاقة الأصل والبيانات")}${can("master") ? ib("accEdit", a.id, "pen", "تعديل") : ""}${can("assets") && !x.closed ? ib("ccChange", a.id, "swap", "تغيير مركز التكلفة") + ib("assetClose", a.id, "lock", "إقفال الأصل", "dng") : ""}</div></td></tr>`; });
+    const nAct = list.filter(a => !a.asset?.closed).length;
+    return `<div class="card"><div class="fbar">
+      <div class="bar"><label class="fld"><span>من</span><input type="date" data-scope="f" data-bind="from" data-re value="${esc(f.from)}"></label><label class="fld"><span>إلى</span><input type="date" data-scope="f" data-bind="to" data-re value="${esc(f.to)}"></label>
       <label class="fld"><span>الحالة</span><select data-scope="f" data-bind="st" data-re>${opt([["active", "نشط"], ["closed", "مقفل"], ["all", "الكل"]], f.st)}</select></label>
       <label class="fld"><span>الفئة</span><select data-scope="f" data-bind="cat" data-re="assetRegCat">${opt(S.col.assetCats.map(c => [c.id, c.name]), f.cat, "الكل")}</select></label>
       <label class="fld"><span>التصنيف داخل الفئة</span><select data-scope="f" data-bind="sub" data-re>${opt(subs.map(x => [x, x]), f.sub, "الكل")}</select></label>
-      <label class="fld" style="min-width:200px"><span>الشخص المسؤول</span><select data-scope="f" data-bind="owner" data-re>${opt(owners, f.owner, "الكل")}</select></label>
-      <label class="fld" style="min-width:200px"><span>المورد</span><select data-scope="f" data-bind="sup" data-re>${opt(sups, f.sup, "الكل")}</select></label>
-      <label class="fld" style="min-width:200px"><span>بحث</span><input data-scope="f" data-bind="q" data-re value="${esc(f.q || "")}" placeholder="الكود، الاسم، الرقم التسلسلي، المواصفات…"></label>
-      ${clearBtn()}${repTools()}<div class="sp"></div><div class="muted" style="max-width:420px">يُضاف الأصل حساباً من المستوى الرابع تحت حساب الفئة في الشجرة، ويُسجَّل الاقتناء بسند صرف أو قيد أصول على هذا الحساب.</div></div>
-    ${rows.length ? `<div class="tbl-wrap"><table><thead><tr><th>الأصل</th><th>الفئة</th><th>مركز التكلفة</th><th>تاريخ الاستحواذ</th><th>العمر</th><th class="n">التكلفة أول المدة</th><th class="n">إضافات</th><th class="n">استبعادات</th><th class="n">التكلفة آخر المدة</th><th class="n">مجمع أول المدة</th><th class="n">إهلاك الفترة</th><th class="n">استبعاد من المجمع</th><th class="n">مجمع آخر المدة</th><th class="n">صافي القيمة</th><th>الحالة</th><th></th></tr></thead><tbody>${rows.join("")}
-    <tr class="tot"><td colspan="5">الإجمالي</td>${["opC", "add", "disp", "clC", "opA", "dep", "red", "clA", "nbv"].map(k => `<td class="n">${fmtS(T[k])}</td>`).join("")}<td colspan="2"></td></tr></tbody></table></div>` : `<div class="empty">لا توجد أصول.</div>`}</div>`;
+      <div class="sp"></div>${clearBtn()}${repTools()}</div>
+      <div class="bar"><label class="fld" style="min-width:210px"><span>الشخص المسؤول</span><select data-scope="f" data-bind="owner" data-re>${opt(owners, f.owner, "الكل")}</select></label>
+      <label class="fld" style="min-width:210px"><span>المورد</span><select data-scope="f" data-bind="sup" data-re>${opt(sups, f.sup, "الكل")}</select></label>
+      <label class="fld" style="min-width:260px;flex:1"><span>بحث</span><input data-scope="f" data-bind="q" data-re value="${esc(f.q || "")}" placeholder="الكود، الاسم، الرقم التسلسلي، المواصفات، المورد…"></label></div></div>
+    <div class="ar-sum" data-rep-sub><div><span>عدد الأصول</span><b>${list.length}</b><small>${nAct} نشط</small></div><div><span>التكلفة آخر المدة</span><b class="ltr">${fmtS(T.clC)}</b></div><div><span>إهلاك الفترة</span><b class="ltr">${fmtS(T.dep)}</b></div><div><span>مجمع الإهلاك آخر المدة</span><b class="ltr">${fmtS(T.clA)}</b></div><div class="hl"><span>صافي القيمة الدفترية</span><b class="ltr">${fmtS(T.nbv)}</b></div><div class="per"><span>الفترة</span><b class="ltr">${esc(f.from)} → ${esc(f.to)}</b></div></div>
+    ${rows.length ? `<div class="tbl-wrap"><table class="ar-tbl"><thead><tr class="grp"><th colspan="8">بيانات الأصل</th><th colspan="4" class="c">التكلفة</th><th colspan="4" class="c">مجمع الإهلاك</th><th rowspan="2" class="n">صافي القيمة</th><th rowspan="2">الحالة</th><th rowspan="2"></th></tr>
+      <tr><th>الكود</th><th>اسم الأصل</th><th>الفئة / التصنيف</th><th>المسؤول</th><th>مركز التكلفة</th><th>المورد</th><th>تاريخ الاقتناء</th><th>العمر</th><th class="n">أول المدة</th><th class="n">إضافات</th><th class="n">استبعادات</th><th class="n">آخر المدة</th><th class="n">أول المدة</th><th class="n">إهلاك الفترة</th><th class="n">استبعادات</th><th class="n">آخر المدة</th></tr></thead><tbody>${rows.join("")}
+    <tr class="tot"><td colspan="8">الإجمالي (${list.length} أصل)</td>${["opC", "add", "disp", "clC", "opA", "dep", "red", "clA", "nbv"].map(k => `<td class="n">${fmtS(T[k])}</td>`).join("")}<td colspan="2"></td></tr></tbody></table></div>` : `<div class="empty">لا توجد أصول مطابقة.</div>`}
+    <div class="muted" style="font-size:.82em;margin-top:8px">يُضاف الأصل حساباً من المستوى الرابع تحت حساب الفئة في الشجرة، ويُسجَّل الاقتناء بسند صرف أو فاتورة مشتريات أو قيد أصول على هذا الحساب.</div></div>`;
+  },
+  /* Excel: one column per field */
+  xls() {
+    const f = S.f.assetReg || {}; const ids = [...document.querySelectorAll("#view .ar-tbl tbody [data-act=assetInfo]")].map(b => b.dataset.id);
+    const list = ids.map(acc).filter(Boolean); if (!list.length) return toast("لا توجد أصول للتصدير", true);
+    const xk = [...new Set(list.flatMap(a => [...(catOf(a.asset?.cat)?.xf || []), ...Object.keys(a.asset?.extra || {})]))];
+    const head = ["كود الأصل (الحساب)", "اسم الأصل", "الفئة", "التصنيف داخل الفئة", "كود الأصل الداخلي", "الرقم التسلسلي", "الموقع", "اسم المسؤول", "الرقم الوظيفي للمسؤول", "كود مركز التكلفة", "مركز التكلفة", "المورد", "الرقم الضريبي للمورد", "رقم فاتورة الشراء", "تاريخ فاتورة الشراء", "تاريخ الاقتناء", "العمر (سنوات)", "العمر (أشهر إضافية)", ...xk, "مواصفات وملاحظات", "الحالة",
+      "التكلفة أول المدة", "إضافات", "استبعادات", "التكلفة آخر المدة", "مجمع الإهلاك أول المدة", "إهلاك الفترة", "استبعاد من المجمع", "مجمع الإهلاك آخر المدة", "صافي القيمة الدفترية"];
+    const rows = list.map(a => { const x = a.asset || {}; const v = assetVals(a, f.from, f.to); const cc = ccOf(ccAt(a, f.to)); const sp = acc(assetSup(a)); const inv = assetInv(a.id);
+      return [a.code, a.name, catOf(x.cat)?.name || "", x.sub || "", x.tag || "", x.serial || "", x.location || "", x.owner || "", x.ownerEmp || "", cc?.code || "", cc?.name || "", sp?.name || "", sp?.fields?.taxNo || "", inv?.invNo || inv?.no || "", inv?.invDate || "", v.acq || "", lifeM(a) ? num(x.lifeY) : "", lifeM(a) ? num(x.lifeM) : "", ...xk.map(k => x.extra?.[k] ?? ""), x.specs || "", x.closed ? "مقفل" : v.nbv === 1 && v.clC > 0 ? "مُهلك بالكامل" : "نشط",
+        v.opC, v.add, v.disp, v.clC, v.opA, v.dep, v.red, v.clA, v.nbv]; });
+    const tot = head.map((h, i) => (i === 0 ? "الإجمالي" : i >= head.length - 9 ? r2(sumBy(rows, r => num(r[i]))) : ""));
+    const aoa = [[settings().company || ""], ["سجل الأصول الثابتة"], [`الفترة: ${f.from || ""} → ${f.to || ""}`], [], head, ...rows, tot];
+    xlsxSave(`سجل الأصول ${todayStr()}.xlsx`, [["سجل الأصول", aoa, head.map((h, i) => (i === 1 || i === 10 || i === 11 ? 30 : i >= head.length - 9 ? 16 : Math.max(12, Math.min(28, h.length + 2))))]]);
   }
 };
+/* values of one asset in a period */
+function assetVals(a, from, to) {
+  let opC = 0, add = 0, disp = 0; for (const x of S.idx.byAcc.get(a.id) || []) { if (x.date < from) opC += x.dr - x.cr; else if (x.date <= to) { add += x.dr; disp += x.cr; } }
+  const clC = r2(opC + add - disp); const ad = adMoves(a, from, to); const x = a.asset || {};
+  return { opC: r2(opC), add: r2(add), disp: r2(disp), clC, opA: ad.op, dep: ad.dep, red: ad.red, clA: ad.close, nbv: r2(clC - ad.close), acq: acquisitions(a)[0]?.date || "", life: lifeM(a) ? num(x.lifeY) + (num(x.lifeY) > 2 && num(x.lifeY) < 11 ? " سنوات" : " سنة") + (num(x.lifeM) ? " و" + num(x.lifeM) + " شهر" : "") : "—" };
+}
 HOOK.assetRegCat = (el, f) => { f.sub = ""; };
 /* asset card: all coded data, extra fields and current values */
 function assetCardHtml(a) {
@@ -2990,6 +3109,7 @@ ACT.repPrint = () => {
 };
 const cellVal = td => { const t = td.textContent.trim(); if (td.classList.contains("n") && !/^\d{4}-\d{2}-\d{2}/.test(t)) { const neg = /^\(.*\)$/.test(t); const v = parseFloat(t.replace(/[(),\s]/g, "")); if (isFinite(v) && /^[\d(),.\-\s]+$/.test(t)) return neg ? -v : v; if (t === "-") return 0; } return t; };
 ACT.repXls = () => {
+  if (V[S.view]?.xls) return V[S.view].xls();
   const title = $("#title").textContent; const tabs = repTables(); if (!tabs.length) return toast("لا يوجد جدول للتصدير", true);
   const rows = [[settings().company || ""], [title], [repSub()], []];
   for (const t of tabs) { for (const tr of t.rows) { const r = []; for (const c of tr.cells) { r.push(cellVal(c)); for (let k = 1; k < (c.colSpan || 1); k++) r.push(""); } rows.push(r); } rows.push([]); }
@@ -3055,49 +3175,65 @@ V.stmt = {
     const L = ledgerFor(!!f.posted, !!f.draft); const bankMode = !!f.bankMode; const ba = baOf(f.ba);
     let ids = null, pred = null, hCode = "", hName = "", hSub = "";
     if (bankMode && ba) { ids = S.idx.accs.filter(a => isBankAcc(a) && (!f.bview || (f.bview === "main" ? a.kind === "bankMain" : a.kind === "bankSub"))).map(a => a.id); pred = x => x.l.bankAccountId === ba.id; hCode = ba.number; hName = baLabel(ba); hSub = ba.iban ? "IBAN " + ba.iban : ""; }
-    const a = acc(f.acc); if (!bankMode && a) { ids = [...leavesOf(a.id)]; hCode = a.code; hName = a.name; hSub = [a.fields?.empNo && "الرقم الوظيفي " + a.fields.empNo, a.kind === "employee" && ccOf(a.fields?.dept) && "الإدارة: " + ccOf(a.fields.dept).name, a.fields?.taxNo && "الرقم الضريبي " + a.fields.taxNo].filter(Boolean).join(" · "); }
+    const range = !bankMode && f.mode === "range"; const fa = acc(f.accFrom), ta = acc(f.accTo);
+    const a = range ? null : acc(f.acc); if (!bankMode && a) { ids = [...leavesOf(a.id)]; hCode = a.code; hName = a.name; hSub = [a.fields?.empNo && "الرقم الوظيفي " + a.fields.empNo, a.kind === "employee" && ccOf(a.fields?.dept) && "الإدارة: " + ccOf(a.fields.dept).name, a.fields?.taxNo && "الرقم الضريبي " + a.fields.taxNo].filter(Boolean).join(" · "); }
+    if (range && (fa || ta)) { const lo = fa?.code || "", hi = ta ? ta.code + (isLeaf(ta) ? "" : "\uffff") : "\uffff"; const [x, y] = lo <= hi ? [lo, hi] : [hi, lo]; ids = S.idx.accs.filter(c => isLeaf(c) && c.code >= x && c.code <= y).sort((p, q) => p.code.localeCompare(q.code, "en")).map(c => c.id); }
     if (bankMode && ba && !f.cur && ba.currency && ba.currency !== BASE() && f._curFor !== ba.id) { f.cur = ba.currency; f._curFor = ba.id; }
     const curs = ids ? [...new Set(ids.flatMap(id => (L.byAcc.get(id) || []).filter(x => !pred || pred(x)).map(lCur)).concat(f.cur ? [f.cur] : []))].sort() : []; const cur = f.cur || "";
     const isBank = bankMode || isBankAcc(a);
     const filt = isBank && (f.dir || f.st);
     let body = "";
     if (ids) {
-      let s = sumL(L, ids, f.from, f.to, f.cc, pred);
       /* a bank account in its own currency: every line is shown, converted to that currency when recorded in another one */
       const baCur = !!(bankMode && ba && cur && cur === (ba.currency || BASE()));
       const inCur = x => !cur || baCur || lCur(x) === cur;
       const fD = x => (baCur && lCur(x) !== cur ? (x.dr ? baAmt(x.l, ba, x.date) : 0) : fcD(x)), fC = x => (baCur && lCur(x) !== cur ? (x.cr ? baAmt(x.l, ba, x.date) : 0) : fcC(x));
-      if (cur) { /* amounts in the chosen currency: only lines in that currency, at their original amounts */
-        const t = { opDr: 0, opCr: 0, dr: 0, cr: 0 };
-        for (const id of ids) for (const x of L.byAcc.get(id) || []) { if (!inCur(x) || !ccIn(x.cc, f.cc) || (pred && !pred(x)) || (f.to && x.date > f.to)) continue; if (f.from && x.date < f.from) { t.opDr += fD(x); t.opCr += fC(x); } else { t.dr += fD(x); t.cr += fC(x); } }
-        const op = r2(t.opDr - t.opCr); s = { ...t, op, close: r2(op + t.dr - t.cr) };
-      }
-      let bal = s.op; const multi = bankMode || ids.length > 1; const D = x => (cur ? fD(x) : x.dr), Cr = x => (cur ? fC(x) : x.cr);
-      const lines = []; for (const id of ids) for (const x of L.byAcc.get(id) || []) if (x.date >= f.from && x.date <= f.to && ccIn(x.cc, f.cc) && (!pred || pred(x))) {
-        if (!inCur(x)) continue;
-        if (isBank && f.dir && (f.dir === "in") !== isInMove(x)) continue;
-        if (isBank && f.st === "open" && isCleared(x)) continue; if (isBank && f.st === "clear" && !isCleared(x)) continue;
-        lines.push(x);
-      }
-      lines.sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : (p.e.no || "").localeCompare(q.e.no || "", "en") || p.i - q.i));
+      const D = x => (cur ? fD(x) : x.dr), Cr = x => (cur ? fC(x) : x.cr);
+      const multi = !range && (bankMode || ids.length > 1);
       const C = Object.keys(STMT_COLS).filter(k => f.cols[k] || (k === "rate" && (isBank || cur)));
-      const cs = 3 + (multi ? 1 : 0) + C.length + 1; let tdr = 0, tcr = 0;
+      const cs = 3 + (multi ? 1 : 0) + C.length + 1;
       const cell = (k, x) => k === "ref" ? `<td class="code">${esc(x.l.refEntryNo || x.e.ref || "")}</td>` : k === "inst" ? `<td class="code">${esc(x.l.instrument?.no || x.l.refInstNo || "")}</td>` : k === "party" ? `<td>${esc(x.e.src?.party || "")}</td>` : k === "counter" ? `<td style="font-size:.9em">${esc(counterOf(x))}</td>` : k === "rate" ? `<td class="n">${esc(fmtRate(x.l.rate))}${lCur(x) !== BASE() ? ` <span class="muted">${esc(lCur(x))}</span>` : ""}</td>` : `<td>${esc(ccOf(x.cc)?.name || "")}</td>`;
-      body = `<div class="acc-head boxed" data-rep-sub><div><span>رقم الحساب</span><b class="ltr">${esc(hCode)}</b></div><div class="grow"><span>اسم الحساب</span><b>${esc(hName)}</b>${hSub ? `<small>${esc(hSub)}</small>` : ""}</div>${cur ? `<div><span>العملة</span><b>${esc(cur)}</b></div>` : ""}${f.cc ? `<div><span>مركز التكلفة</span><b>${esc(ccName(f.cc))}</b></div>` : ""}${f.draft ? `<div><span>القيود</span><b>${f.posted ? "المرحّلة وغير المرحّلة" : "غير المرحّلة فقط"}</b></div>` : ""}${filt ? `<div><span>تصفية</span><b>${[f.dir === "in" ? "الوارد فقط" : f.dir === "out" ? "الصادر فقط" : "", f.st === "open" ? "غير المطابَق" : f.st === "clear" ? "المطابَق" : ""].filter(Boolean).join(" · ")}</b></div>` : ""}<div class="per"><span>فترة الكشف</span><b class="ltr">${esc(f.from)} → ${esc(f.to)}</b></div></div>
-      <div class="tbl-wrap"><table><thead><tr><th>التاريخ</th><th>رقم القيد</th><th>نوع اليومية</th>${multi ? "<th>الحساب</th>" : ""}${C.map(k => `<th>${STMT_COLS[k]}</th>`).join("")}<th>البيان</th><th class="n">مدين${cur ? " (" + esc(cur) + ")" : ""}</th><th class="n">دائن${cur ? " (" + esc(cur) + ")" : ""}</th>${filt ? "" : `<th class="n">الرصيد${cur ? " (" + esc(cur) + ")" : ""}</th>`}${isBank ? "<th>المطابقة</th>" : ""}</tr></thead><tbody>
-        ${filt ? "" : `<tr class="sec"><td colspan="${cs}">رصيد أول المدة</td><td class="n">${fmt(s.opDr)}</td><td class="n">${fmt(s.opCr)}</td><td class="n">${fmtS(s.op)}</td>${isBank ? "<td></td>" : ""}</tr>`}
+      /* one block of rows (opening, movements, totals, closing) for a set of accounts */
+      const block = (gIds, head) => {
+        let s = sumL(L, gIds, f.from, f.to, f.cc, pred);
+        if (cur) { const t = { opDr: 0, opCr: 0, dr: 0, cr: 0 };
+          for (const id of gIds) for (const x of L.byAcc.get(id) || []) { if (!inCur(x) || !ccIn(x.cc, f.cc) || (pred && !pred(x)) || (f.to && x.date > f.to)) continue; if (f.from && x.date < f.from) { t.opDr += fD(x); t.opCr += fC(x); } else { t.dr += fD(x); t.cr += fC(x); } }
+          const op = r2(t.opDr - t.opCr); s = { ...t, op, close: r2(op + t.dr - t.cr) }; }
+        const lines = []; for (const id of gIds) for (const x of L.byAcc.get(id) || []) if (x.date >= f.from && x.date <= f.to && ccIn(x.cc, f.cc) && (!pred || pred(x))) {
+          if (!inCur(x)) continue; if (isBank && f.dir && (f.dir === "in") !== isInMove(x)) continue;
+          if (isBank && f.st === "open" && isCleared(x)) continue; if (isBank && f.st === "clear" && !isCleared(x)) continue; lines.push(x); }
+        lines.sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : (p.e.no || "").localeCompare(q.e.no || "", "en") || p.i - q.i));
+        let bal = s.op, tdr = 0, tcr = 0;
+        const rows = `${head || ""}${filt ? "" : `<tr class="sec"><td colspan="${cs}">رصيد أول المدة</td><td class="n">${fmt(s.opDr)}</td><td class="n">${fmt(s.opCr)}</td><td class="n">${fmtS(s.op)}</td>${isBank ? "<td></td>" : ""}</tr>`}
         ${lines.map(x => { bal += D(x) - Cr(x); tdr += D(x); tcr += Cr(x); return `<tr><td class="n">${esc(x.date)}</td><td><button class="btn sm link" data-act="viewEntry" data-id="${x.e.id}"><span class="code">${esc(x.e.no)}</span></button>${x.e.status !== "posted" ? ' <span class="pill warn">مسودة</span>' : ""}</td><td title="${esc(ENTRY_KINDS[x.e.kind] || "")}">${esc(jtName(x.e))}</td>${multi ? `<td>${esc(acc(x.acc)?.name || "")}</td>` : ""}${C.map(k => cell(k, x)).join("")}<td style="min-width:220px" class="dsc">${esc(stmtDesc(x))}${descEdBtn(x)}${!cur && lCur(x) !== BASE() ? ` <span class="muted">(${esc(x.l.currency)} ${fmt(x.l.fcDebit || x.l.fcCredit)})</span>` : ""}</td><td class="n">${fmt(D(x))}</td><td class="n">${fmt(Cr(x))}</td>${filt ? "" : `<td class="n">${fmtS(bal)}</td>`}${isBank ? `<td>${bankMark(x)}</td>` : ""}</tr>`; }).join("") || `<tr><td colspan="${cs + 3}" class="empty">لا توجد حركات في هذه الفترة.</td></tr>`}
         <tr class="tot"><td colspan="${cs}">إجمالي ${filt ? "الحركات المعروضة" : "حركة الفترة"}</td><td class="n">${fmt(filt ? tdr : s.dr)}</td><td class="n">${fmt(filt ? tcr : s.cr)}</td>${filt ? "" : "<td></td>"}${isBank ? "<td></td>" : ""}</tr>
-        ${filt ? "" : `<tr class="tot"><td colspan="${cs}">رصيد آخر المدة (${s.close >= 0 ? "مدين" : "دائن"})</td><td class="n">${fmt(0)}</td><td class="n">${fmt(0)}</td><td class="n">${fmtS(s.close)}</td>${isBank ? "<td></td>" : ""}</tr>`}</tbody></table></div>
-      ${isBank ? `<div class="muted" style="margin-top:6px;font-size:.85em"><span class="pill ok">✓</span> تمت مطابقته بنكياً · <span class="pill bad">✗</span> لم تتم مطابقته بعد</div>` : ""}`;
+        ${filt ? "" : `<tr class="tot"><td colspan="${cs}">رصيد آخر المدة (${s.close >= 0 ? "مدين" : "دائن"})</td><td class="n">${fmt(0)}</td><td class="n">${fmt(0)}</td><td class="n">${fmtS(s.close)}</td>${isBank ? "<td></td>" : ""}</tr>`}`;
+        return { rows, s, n: lines.length };
+      };
+      const headRow = `<thead><tr><th>التاريخ</th><th>رقم القيد</th><th>نوع اليومية</th>${multi ? "<th>الحساب</th>" : ""}${C.map(k => `<th>${STMT_COLS[k]}</th>`).join("")}<th>البيان</th><th class="n">مدين${cur ? " (" + esc(cur) + ")" : ""}</th><th class="n">دائن${cur ? " (" + esc(cur) + ")" : ""}</th>${filt ? "" : `<th class="n">الرصيد${cur ? " (" + esc(cur) + ")" : ""}</th>`}${isBank ? "<th>المطابقة</th>" : ""}</tr></thead>`;
+      const chips = `${cur ? `<div><span>العملة</span><b>${esc(cur)}</b></div>` : ""}${f.cc ? `<div><span>مركز التكلفة</span><b>${esc(ccName(f.cc))}</b></div>` : ""}${f.draft ? `<div><span>القيود</span><b>${f.posted ? "المرحّلة وغير المرحّلة" : "غير المرحّلة فقط"}</b></div>` : ""}${filt ? `<div><span>تصفية</span><b>${[f.dir === "in" ? "الوارد فقط" : f.dir === "out" ? "الصادر فقط" : "", f.st === "open" ? "غير المطابَق" : f.st === "clear" ? "المطابَق" : ""].filter(Boolean).join(" · ")}</b></div>` : ""}<div class="per"><span>فترة الكشف</span><b class="ltr">${esc(f.from)} → ${esc(f.to)}</b></div>`;
+      if (range) {
+        const cols = cs + 3 + (isBank ? 1 : 0); let shown = 0, skipped = 0; const tot = { opDr: 0, opCr: 0, dr: 0, cr: 0, close: 0 };
+        const parts = ids.map(id => { const c = acc(id); const bl = block([id], `<tr class="g1 acc-grp"><td colspan="${cols}"><span class="code">${esc(c.code)}</span> — ${esc(c.name)}${c.fields?.empNo ? ` <small class="muted">· رقم وظيفي ${esc(c.fields.empNo)}</small>` : ""}</td></tr>`);
+          if (f.hideZero !== false && !bl.n && !r2(bl.s.op) && !r2(bl.s.close)) { skipped++; return ""; } shown++; for (const k in tot) tot[k] += bl.s[k] || 0; return bl.rows; }).join("");
+        body = `<div class="acc-head boxed" data-rep-sub><div><span>من حساب</span><b class="ltr">${esc(fa?.code || "البداية")}</b>${fa ? `<small>${esc(fa.name)}</small>` : ""}</div><div><span>إلى حساب</span><b class="ltr">${esc(ta?.code || "النهاية")}</b>${ta ? `<small>${esc(ta.name)}</small>` : ""}</div><div class="grow"><span>عدد الحسابات</span><b>${shown}</b>${skipped ? `<small>استُبعد ${skipped} حساب بدون حركة أو رصيد</small>` : ""}</div>${chips}</div>
+        <div class="tbl-wrap"><table>${headRow}<tbody>${parts || `<tr><td colspan="${cols}" class="empty">لا توجد حسابات عليها حركة أو رصيد في هذا النطاق.</td></tr>`}
+        ${shown > 1 ? `<tr class="tot grand"><td colspan="${cs}">إجمالي الحسابات (${shown}) – رصيد أول المدة ${fmtS(r2(tot.opDr - tot.opCr))}</td><td class="n">${fmt(tot.dr)}</td><td class="n">${fmt(tot.cr)}</td><td class="n">${fmtS(r2(tot.opDr - tot.opCr + tot.dr - tot.cr))}</td>${isBank ? "<td></td>" : ""}</tr>` : ""}</tbody></table></div>`;
+      } else {
+        const bl = block(ids, "");
+        body = `<div class="acc-head boxed" data-rep-sub><div><span>رقم الحساب</span><b class="ltr">${esc(hCode)}</b></div><div class="grow"><span>اسم الحساب</span><b>${esc(hName)}</b>${hSub ? `<small>${esc(hSub)}</small>` : ""}</div>${chips}</div>
+        <div class="tbl-wrap"><table>${headRow}<tbody>${bl.rows}</tbody></table></div>
+        ${isBank ? `<div class="muted" style="margin-top:6px;font-size:.85em"><span class="pill ok">✓</span> تمت مطابقته بنكياً · <span class="pill bad">✗</span> لم تتم مطابقته بعد</div>` : ""}`;
+      }
     }
     return `${S.params?.fromBal ? `<div class="bar" style="margin-bottom:10px"><button class="btn" data-act="backBal"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>رجوع إلى كشف الأرصدة المجمع</button></div>` : ""}<div class="card"><div class="bar"><label class="check"><input type="checkbox" data-scope="f" data-bind="bankMode" data-re ${chk(bankMode)}> كشف حساب بنكي</label>
-      ${bankMode ? `<label class="fld"><span>البنك</span><select data-scope="f" data-bind="bank" data-re>${bankOptions(f.bank)}</select></label><label class="fld"><span>رقم الحساب</span><select data-scope="f" data-bind="ba" data-re>${opt(S.col.bankAccounts.filter(x => !f.bank || x.bankId === f.bank).map(x => [x.id, `${x.name} – ${x.number} (${x.currency})`]), f.ba, "— اختر —")}</select></label><label class="fld"><span>الحسابات</span><select data-scope="f" data-bind="bview" data-re>${opt([["main", "الحساب الرئيسي فقط (المطابَق)"], ["sub", "الحسابات الفرعية (الشيكات والحوالات)"]], f.bview, "الكل (الرصيد الدفتري)")}</select></label>` : picker("st", "acc", f.acc, "leaf", "ابحث بالكود أو الاسم أو الرقم الوظيفي أو الضريبي (حسابات المستوى الرابع)…")}
+      ${bankMode ? `<label class="fld"><span>البنك</span><select data-scope="f" data-bind="bank" data-re>${bankOptions(f.bank)}</select></label><label class="fld"><span>رقم الحساب</span><select data-scope="f" data-bind="ba" data-re>${opt(S.col.bankAccounts.filter(x => !f.bank || x.bankId === f.bank).map(x => [x.id, `${x.name} – ${x.number} (${x.currency})`]), f.ba, "— اختر —")}</select></label><label class="fld"><span>الحسابات</span><select data-scope="f" data-bind="bview" data-re>${opt([["main", "الحساب الرئيسي فقط (المطابَق)"], ["sub", "الحسابات الفرعية (الشيكات والحوالات)"]], f.bview, "الكل (الرصيد الدفتري)")}</select></label>` : `<label class="fld"><span>نوع الكشف</span><select data-scope="f" data-bind="mode" data-re>${opt([["one", "حساب واحد"], ["range", "من حساب إلى حساب"]], f.mode || "one")}</select></label>
+      ${range ? `<div class="fld" style="min-width:230px;flex:1"><span>من حساب</span>${picker("stF", "accFrom", f.accFrom, "any", "الكود أو الاسم…")}</div><div class="fld" style="min-width:230px;flex:1"><span>إلى حساب</span>${picker("stT", "accTo", f.accTo, "any", "الكود أو الاسم…")}</div><label class="check"><input type="checkbox" data-scope="f" data-bind="hideZero" data-re ${chk(f.hideZero !== false)}> إخفاء الحسابات بدون حركة أو رصيد</label>` : picker("st", "acc", f.acc, "leaf", "ابحث بالكود أو الاسم أو الرقم الوظيفي أو الضريبي (حسابات المستوى الرابع)…")}`}
       <div class="sp"></div>${clearBtn()}${ids ? repTools() : ""}</div>
       <div class="bar">${rangeBar(f)}${ccFilter(f)}<label class="fld"><span>العملة</span><select data-scope="f" data-bind="cur" data-re>${opt(curs.map(c => [c, c + (c === BASE() ? " (العملة المحلية)" : "")]), f.cur, `الكل بالمعادل (${BASE()})`)}</select></label>${stCheck(f)}
       ${isBank ? `<label class="fld"><span>اتجاه الحركة</span><select data-scope="f" data-bind="dir" data-re>${opt([["in", "الوارد فقط"], ["out", "الصادر فقط"]], f.dir, "الكل")}</select></label><label class="fld"><span>حالة المطابقة</span><select data-scope="f" data-bind="st" data-re>${opt([["open", "غير المطابَق (Open)"], ["clear", "المطابَق (Cleared)"]], f.st, "الكل")}</select></label>` : ""}</div>
       <div class="bar colpick"><span class="muted">أعمدة إضافية:</span>${Object.entries(STMT_COLS).map(([k, l]) => `<label class="check"><input type="checkbox" data-scope="f" data-bind="cols.${k}" data-re ${chk(f.cols[k] || (k === "rate" && (bankMode || isBankAcc(a) || f.cur)))} ${k === "rate" && (bankMode || isBankAcc(a) || f.cur) ? 'disabled title="يظهر دائماً في كشوف البنوك وعند اختيار عملة"' : ""}> ${l}</label>`).join("")}</div>
-      ${ids ? body : `<div class="empty">${bankMode ? "اختر البنك ورقم الحساب." : "ابحث عن الحساب بالكود (أو جزء منه) أو الاسم أو أي بيان مرتبط به كالرقم الوظيفي أو الرقم الضريبي."}</div>`}</div>`;
+      ${ids ? body : `<div class="empty">${bankMode ? "اختر البنك ورقم الحساب." : range ? "اختر الحساب الأول والحساب الأخير في النطاق (بالكود أو الاسم). يمكن اختيار حساب تجميعي ليبدأ أو ينتهي النطاق بكوده." : "ابحث عن الحساب بالكود (أو جزء منه) أو الاسم أو أي بيان مرتبط به كالرقم الوظيفي أو الرقم الضريبي."}</div>`}</div>`;
   }
 };
 /* ================= COST-CENTRE STATEMENT ================= */
