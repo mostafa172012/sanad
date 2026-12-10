@@ -595,6 +595,9 @@ const closedMsg = d => `الفترة ${d.slice(0, 7)} مقفلة؛ لا يمكن
 /* ================= supabase data layer ================= */
 const sbErr = e => {
   const m = (e && (e.message || e.error_description || e.msg)) || String(e);
+  const nk = /NO_PERM_KIND:(\w*)/.exec(m); if (nk) return new Error(`ليست لديك صلاحية تسجيل أو تعديل أو حذف هذا النوع من القيود (${ENTRY_KINDS[nk[1]] || nk[1] || "قيد"})`);
+  const ub = /UNBALANCED:(\S*)/.exec(m); if (ub) return new Error(`القيد ${ub[1]} غير متوازن (المدين لا يساوي الدائن)؛ لم يُحفظ`);
+  const rc = /RECONCILED:(\S*)/.exec(m); if (rc) return new Error(`القيد ${rc[1]} يتضمن حركة تمت مطابقتها بنكياً؛ لا يمكن تعديل مبالغه أو حذفه إلا بعد إلغاء ترحيل المطابقة`);
   const pc = /PERIOD_CLOSED:(\d{4}-\d{2})/.exec(m); if (pc) return new Error(`الفترة ${pc[1]} مقفلة؛ لا يمكن تسجيل أو تعديل أو حذف قيود فيها إلا بعد فتحها من شاشة "إقفال الشهور والسنوات"`);
   if (/row-level security|permission denied|violates/i.test(m)) return new Error("ليست لديك صلاحية لتنفيذ هذه العملية");
   if (/Invalid login credentials/i.test(m)) return new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة");
